@@ -220,6 +220,77 @@
     finally{if(btn)btn.disabled=false}
   }
 
+
+  function ensureAcademicBox(){
+    const pane=$('#merit-monthly'); if(!pane)return null;
+    let box=$('#meritAcademicTermBox27');
+    if(!box){
+      box=document.createElement('div');
+      box.id='meritAcademicTermBox27';
+      box.style.marginTop='18px';
+      box.style.display='none';
+      box.innerHTML=`
+        <div class="section"><div><h3>Promedios trimestrales</h3>
+        <p class="hint">Solo aparece en cierres trimestrales. El mejor promedio de cada grado obtiene +20 puntos y todo grupo con promedio general de 8.5 o más obtiene +10 adicionales. Los bonos son acumulables.</p></div>
+        <button id="meritAcademicRefresh27" class="secondary" type="button">Actualizar</button></div>
+        <p id="meritAcademicSummary27" class="message"></p>
+        <div id="meritAcademicTable27" class="tablewrap"></div>
+        <div class="actions" style="margin-top:10px"><button id="meritAcademicSave27" class="primary" type="button">Guardar promedios trimestrales</button></div>
+        <p id="meritAcademicStatus27" class="message"></p>`;
+      const result=$('#meritMonthlyResult');
+      pane.insertBefore(box,result||null);
+      $('#meritAcademicRefresh27').onclick=()=>loadAcademicResults();
+      $('#meritAcademicSave27').onclick=()=>saveAcademicResults();
+    }
+    return box;
+  }
+
+  async function loadAcademicResults(){
+    const box=ensureAcademicBox(),id=currentMonthlyId();
+    if(!box||!id)return;
+    const table=$('#meritAcademicTable27'),sum=$('#meritAcademicSummary27'),st=$('#meritAcademicStatus27');
+    try{
+      const d=await rpc('teacher_merit_academic_results',{p_period_id:id});
+      if(!d?.ok)throw new Error(d?.reason||'No se pudieron cargar los promedios.');
+      if(!d.academic_closure){box.style.display='none';return;}
+      box.style.display='';
+      const rows=Array.isArray(d.rows)?d.rows:[];
+      const editable=['open','frozen'].includes(String(d.period_status||''));
+      sum.innerHTML=d.complete?'<span class="success">✓ Promedios trimestrales completos.</span>':'Captura los 18 promedios grupales del trimestre.';
+      table.innerHTML='<table><thead><tr><th>Grupo</th><th>Promedio</th><th>Mejor del grado</th><th>≥ 8.5</th><th>Bono académico</th></tr></thead><tbody>'+
+        rows.map(x=>'<tr class="academicRow27" data-group="'+esc(x.group_code)+'"><td><b>'+esc(x.group_code)+'</b></td>'+
+          '<td><input class="academicAvg27" type="number" min="0" max="10" step="0.01" value="'+(x.average==null?'':Number(x.average).toFixed(2))+'" '+(editable?'':'disabled')+' style="width:90px"></td>'+
+          '<td>'+(x.best_in_grade?'<b>+20</b>':'—')+'</td><td>'+(x.meets_85?'<b>+10</b>':'—')+'</td>'+
+          '<td><b>+'+Number(x.academic_bonus||0)+'</b></td></tr>').join('')+'</tbody></table>';
+      const save=$('#meritAcademicSave27');if(save)save.disabled=!editable;
+      st.textContent=editable?'Los bonos académicos se reflejarán en el reporte final del cierre.':'Este periodo ya no admite cambios.';
+    }catch(e){
+      if(box)box.style.display='';
+      if(table)table.innerHTML='';
+      if(sum)sum.textContent='';
+      if(st)st.textContent='No se pudieron cargar los promedios: '+(e.message||e);
+    }
+  }
+
+  async function saveAcademicResults(){
+    const id=currentMonthlyId(),st=$('#meritAcademicStatus27'),btn=$('#meritAcademicSave27');
+    const rows=$('.academicRow27');
+    if(!id||!rows.length)return;
+    const missing=rows.filter(r=>r.querySelector('.academicAvg27').value.trim()==='');
+    if(missing.length){st.textContent='Faltan '+missing.length+' grupo(s). Captura los 18 promedios.';missing[0].querySelector('.academicAvg27')?.focus();return;}
+    const payload=rows.map(r=>({group_code:r.dataset.group,average:Number(r.querySelector('.academicAvg27').value)}));
+    if(payload.some(x=>!Number.isFinite(x.average)||x.average<0||x.average>10)){st.textContent='Revisa los promedios: deben estar entre 0 y 10.';return;}
+    if(!confirm('¿Guardar los 18 promedios trimestrales?\n\nSe calcularán automáticamente los bonos académicos del cierre.'))return;
+    if(btn)btn.disabled=true;st.textContent='Guardando promedios…';
+    try{
+      const d=await rpc('teacher_merit_save_academic_results',{p_period_id:id,p_rows:payload});
+      if(!d?.ok)throw new Error(d?.reason||'No se pudieron guardar los promedios.');
+      st.innerHTML='<span class="success">✓ Promedios guardados y bonos académicos calculados.</span>';
+      await loadAcademicResults();
+    }catch(e){st.textContent='No se pudieron guardar los promedios: '+(e.message||e)}
+    finally{if(btn)btn.disabled=false}
+  }
+
   const previousClose=window.closeMeritMonth;
   window.closeMeritMonth=async function(){
     const id=currentMonthlyId(),st=$('#meritMonthlyStatus');
@@ -240,7 +311,13 @@
   function wire(){
     restoreSession();
     ensureBitacoraPane();
-    [250,900,1800,3500].forEach(ms=>setTimeout(()=>loadPeriods(false).catch(()=>{}),ms));
+    ensureAcademicBox();
+    const monthlySel=$('#meritMonthlyPeriod');
+    if(monthlySel && !monthlySel.dataset.academicWired27){
+      monthlySel.dataset.academicWired27='1';
+      monthlySel.addEventListener('change',()=>loadAcademicResults());
+    }
+    [250,900,1800,3500].forEach(ms=>setTimeout(()=>loadPeriods(false).then(()=>loadAcademicResults()).catch(()=>{}),ms));
     window.addEventListener('focus',()=>loadPeriods(false).catch(()=>{}));
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadPeriods(false).catch(()=>{})});
     const original=window.loadMeritPeriods;

@@ -16,7 +16,12 @@
    if(btn)btn.disabled=true;
    if(st)st.textContent='Generando reporte final del cierre mensual…';
    try{
-     const [d,groupData,vote]=await Promise.all([rpc('teacher_merit_monthly_result',{p_period_id:sel.value}),rpc('teacher_merit_monthly_group_report_data',{p_period_id:sel.value}),rpc('teacher_merit_category_vote_status',{p_period_id:sel.value})]);
+     const [d,groupData,vote,academic]=await Promise.all([
+       rpc('teacher_merit_monthly_result',{p_period_id:sel.value}),
+       rpc('teacher_merit_monthly_group_report_data',{p_period_id:sel.value}),
+       rpc('teacher_merit_category_vote_status',{p_period_id:sel.value}),
+       rpc('teacher_merit_academic_results',{p_period_id:sel.value})
+     ]);
      if(!d?.overall?.group)throw new Error('No se encontró el ganador oficial del mes.');
      if(!Array.isArray(groupData)||groupData.length<18)throw new Error('No están disponibles los 18 resultados grupales.');
      if(vote?.status!=='closed'||!Array.isArray(vote.results)||vote.results.length!==7)throw new Error('Faltan los siete resultados definitivos de categorías.');
@@ -78,7 +83,7 @@
      doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(139,107,32);
      doc.text('Reconocimiento por grado y bono de arranque',16,y);y+=5;
      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(21,32,51);
-     const intro=doc.splitTextToSize('Los tres mejores grupos de cada grado iniciarán el siguiente mes con +10, +7 y +5 puntos, respectivamente. Los bonos no son acumulables.',184);
+     const intro=doc.splitTextToSize('Los tres mejores grupos de cada grado iniciarán el siguiente periodo con +10, +7 y +5 puntos, respectivamente. Estos bonos de posición pueden acumularse con los reconocimientos académicos trimestrales.',184);
      doc.text(intro,16,y);y+=intro.length*3.5+5;
      [1,2,3].forEach(g=>{
        doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(11,29,58);
@@ -96,6 +101,70 @@
        y+=4;
      });
      if(y>H-32)throw new Error('El contenido excede una hoja; se canceló para evitar superposiciones.');
+
+     if(academic?.academic_closure && academic?.complete && Array.isArray(academic.rows)){
+       const academicRows=academic.rows;
+       const best=academicRows.filter(x=>x.best_in_grade).sort((a,b)=>Number(a.grade)-Number(b.grade));
+       const threshold=academicRows.filter(x=>x.meets_85).sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(b.average)-Number(a.average));
+       doc.addPage('letter','portrait');
+       doc.setFillColor(11,29,58);doc.rect(0,0,W,29,'F');
+       doc.addImage(logo,'PNG',15,4,21,21);
+       doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);
+       doc.text('MÉRITO GABINO A. PALMA',42,12);
+       doc.setFont('helvetica','normal');doc.setFontSize(9);
+       doc.text('Reconocimientos académicos trimestrales · '+clean(label),42,20);
+
+       let ay=40;
+       doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(139,107,32);
+       doc.text('Mejor promedio trimestral por grado',16,ay);ay+=5;
+       doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(21,32,51);
+       const ai=doc.splitTextToSize('El grupo con el mejor promedio general de cada grado obtiene +20 puntos de bono de arranque para el siguiente periodo.',184);
+       doc.text(ai,16,ay);ay+=ai.length*3.7+6;
+       doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(11,29,58);
+       doc.text('Grado',18,ay);doc.text('Grupo',55,ay);doc.text('Promedio',112,ay);doc.text('Bono',162,ay);ay+=5;
+       best.forEach(x=>{
+         doc.setFont('helvetica','normal');doc.setTextColor(21,32,51);doc.setFontSize(9);
+         doc.text(String(x.grade)+'º',18,ay);
+         doc.setFont('helvetica','bold');doc.text('Grupo '+clean(x.group_code),55,ay);
+         doc.setFont('helvetica','normal');doc.text(Number(x.average).toFixed(2),112,ay);
+         doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);doc.text('+20 puntos',162,ay);
+         ay+=6;
+       });
+
+       ay+=7;
+       doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(139,107,32);
+       doc.text('Grupos con promedio general de 8.5 o más',16,ay);ay+=5;
+       doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(21,32,51);
+       const ti=doc.splitTextToSize('Cada grupo que alcance al menos 8.5 de promedio general obtiene +10 puntos adicionales. Este bono es acumulable con el reconocimiento de mejor promedio del grado.',184);
+       doc.text(ti,16,ay);ay+=ti.length*3.7+6;
+       doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(11,29,58);
+       doc.text('Grupo',18,ay);doc.text('Grado',70,ay);doc.text('Promedio',112,ay);doc.text('Bono',162,ay);ay+=5;
+       threshold.forEach(x=>{
+         doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(21,32,51);
+         doc.text('Grupo '+clean(x.group_code),18,ay);
+         doc.setFont('helvetica','normal');doc.text(String(x.grade)+'º',70,ay);doc.text(Number(x.average).toFixed(2),112,ay);
+         doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);doc.text('+10 puntos',162,ay);
+         ay+=6;
+       });
+
+       ay+=8;
+       doc.setFillColor(251,247,236);doc.roundedRect(16,ay,184,24,3,3,'F');
+       doc.setTextColor(11,29,58);doc.setFont('helvetica','bold');doc.setFontSize(9);
+       doc.text('Bonos académicos acumulables',22,ay+7);
+       doc.setFont('helvetica','normal');doc.setFontSize(8.3);
+       const note=doc.splitTextToSize('Si un grupo es el mejor promedio de su grado y además alcanza 8.5 o más, recibe ambos reconocimientos. Por ejemplo: +20 por mejor promedio del grado y +10 por alcanzar 8.5 o más = +30 puntos académicos.',170);
+       doc.text(note,22,ay+12);
+
+       doc.setDrawColor(220,226,236);doc.line(16,H-29,200,H-29);
+       doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(11,29,58);
+       doc.text('Administración del proyecto Mérito Gabino A. Palma',16,H-23);
+       doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(21,32,51);
+       doc.text('Jaime Armando Pérez Vázquez',16,H-18);
+       doc.setFontSize(7);doc.setTextColor(102,112,133);
+       doc.text('Reconocimientos académicos calculados con los promedios trimestrales registrados en el cierre.',16,H-11);
+       doc.setPage(1);
+     }
+
      doc.setDrawColor(220,226,236);doc.line(16,H-29,200,H-29);
      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(11,29,58);
      doc.text('Administración del proyecto Mérito Gabino A. Palma',16,H-23);

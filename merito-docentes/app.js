@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='115';
+const MERIT_APP_VERSION='116';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -416,11 +416,10 @@ function meritMexicoMinutes(){
  }catch(_){const d=new Date();return d.getHours()*60+d.getMinutes()}
 }
 function meritFormationWindow(period){
- if(meritNewModePreview())return {open:true,training:true};
  const m=meritMexicoMinutes();
- if(period==='start')return {open:m>=450&&m<=500,training:false};
- if(period==='recess')return {open:m>=660&&m<=720,training:false};
- return {open:false,training:false};
+ if(period==='start')return {open:m>=450&&m<=500};
+ if(period==='recess')return {open:m>=660&&m<=720};
+ return {open:false};
 }
 function formationLockedMessage(period){
  const m=meritMexicoMinutes();
@@ -444,7 +443,7 @@ function renderFormationQuick(){
   const state=meritFormationWindow(key),locked=!state.open;
   return '<section class="formation-quick-block '+(locked?'locked':'')+'" data-formation-block="'+key+'">'+
    '<div class="formation-quick-title"><h3>'+labels[key]+'</h3><span class="formation-time '+(locked?'closed':'open')+'">'+
-   (state.training?'Disponible para capacitación':(locked?'Fuera de horario · ':'Disponible · ')+times[key])+'</span></div>'+
+   (locked?'Fuera de horario · ':'Disponible · ')+times[key]+'</span></div>'+
    '<div class="formation-quick-actions">'+
    rows.map((r,i)=>'<button type="button" aria-disabled="'+(locked?'true':'false')+'" class="formation-quick-btn '+(r.value>0?'positive':'negative')+(locked?' locked':'')+'" data-formation-period="'+key+'" data-formation-index="'+i+'"><span>'+escapeHtml(r.label)+'</span><strong>'+(r.value>0?'+':'')+r.value+'</strong></button>').join('')+
    '</div></section>';

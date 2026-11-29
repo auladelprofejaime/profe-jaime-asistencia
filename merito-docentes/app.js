@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='110';
+const MERIT_APP_VERSION='111';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -564,6 +564,7 @@ function setupNewMeritMode(){
  const panel=$('#newMeritModeCard');if(!panel)return;
  const enabled=meritNewModeEnabled();
  panel.classList.toggle('hidden',!enabled);
+ $('#formationQuickCard')?.classList.toggle('hidden',!enabled);
  const legacy=[$('#pointButtons')?.closest('.card'),$('#criteria')?.closest('.card'),$('#reviewBtn')?.closest('.card')].filter(Boolean);
  legacy.forEach(x=>x.classList.toggle('new-mode-hidden',enabled));
  if(!enabled)return;

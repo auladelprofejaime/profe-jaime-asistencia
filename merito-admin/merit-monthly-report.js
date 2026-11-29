@@ -175,7 +175,7 @@
    y=blockTitle(doc,'Nueva modalidad del Mérito',y);
    doc.setFont('helvetica','normal');doc.setFontSize(7.7);doc.setTextColor(21,32,51);
    const newMode=doc.splitTextToSize(
-     'Ahora competirán únicamente contra los grupos de su mismo grado. Los puntos se registrarán en 7 categorías: Limpieza, Uniforme, Puntualidad, Convivencia, Responsabilidad, Actitud y Participación institucional. Las acciones positivas pueden valer +5, +10 o +15 puntos según su importancia.',
+     'Ahora competirán únicamente contra los grupos de su mismo grado. Los puntos se registrarán en 7 categorías: Limpieza, Uniforme, Puntualidad, Convivencia, Responsabilidad, Actitud y Participación institucional. Cada movimiento positivo registrado en una categoría suma +1 punto en el marcador de esa categoría y cada movimiento negativo resta 1, independientemente de los puntos generales (+5, +10, +15, etc.) que genere ese movimiento.',
      184
    );
    doc.text(newMode,16,y);y+=newMode.length*3.05+2;

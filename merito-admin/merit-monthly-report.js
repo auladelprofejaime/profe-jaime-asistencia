@@ -219,131 +219,148 @@
   ]}
  ];
 
- function addNewModePage(doc,g,label,logo){
-   doc.addPage('letter','portrait');
-   const W=215.9,H=279.4;
+ function addGuideHeader(doc,g,logo,subtitle){
+   const W=215.9;
    doc.setFillColor(11,29,58);doc.rect(0,0,W,27,'F');
    if(logo){try{doc.addImage(logo,'PNG',14,4,18,18)}catch(_){}}
    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);
    doc.text('NUEVA MODALIDAD · MÉRITO GABINO A. PALMA',38,10);
    doc.setFont('helvetica','normal');doc.setFontSize(8);
-   doc.text('Guía para el Grupo '+clean(g.group_code)+' · Aplicación desde diciembre–enero',38,16);
+   doc.text('Guía para el Grupo '+clean(g.group_code)+' · '+subtitle,38,16);
    doc.text('RECONOCEMOS LO QUE NOS HACE GRANDES',38,21);
+ }
 
-   let y=34;
+ function addNewModePage(doc,g,label,logo){
+   const W=215.9,H=279.4;
+
+   // FRENTE: explicación general de la nueva modalidad.
+   doc.addPage('letter','portrait');
+   addGuideHeader(doc,g,logo,'Aplicación desde diciembre–enero · Frente');
+   let y=35;
+
+   const section=(n,title)=>{
+     doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(139,107,32);
+     doc.text(n+'. '+title,14,y);y+=5;
+   };
+   const paragraph=(text,size=7.2,gap=4)=>{
+     doc.setFont('helvetica','normal');doc.setFontSize(size);doc.setTextColor(21,32,51);
+     const lines=doc.splitTextToSize(text,188);
+     doc.text(lines,14,y);y+=lines.length*(size*.43)+gap;
+   };
+
+   section(1,'¿Qué cambia?');
+   paragraph(
+     'A partir de diciembre–enero, el Grupo '+clean(g.group_code)+' competirá únicamente contra los demás grupos de su mismo grado. Habrá tres ganadores del Mérito del mes: uno de 1.º, uno de 2.º y uno de 3.º. La nueva modalidad busca reconocer con mayor claridad el cumplimiento, la organización, la responsabilidad, la convivencia y el buen desempeño del grupo.'
+   );
+
+   section(2,'¿Cómo se asignarán los puntos?');
+   paragraph(
+     'Cada conducta de la nueva modalidad ya tiene un valor definido. Las acciones positivas pueden sumar +5, +10 o +15 puntos. Las acciones negativas pueden restar -5, -10 o -15 puntos. El valor depende de la conducta observada y de su importancia dentro de la categoría correspondiente.'
+   );
+
+   doc.setFillColor(247,248,250);doc.roundedRect(14,y,188,29,2,2,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(11,29,58);
+   doc.text('Dos conteos al mismo tiempo',18,y+6);
+   doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(21,32,51);
+   const a=doc.splitTextToSize('Puntaje general: cada conducta suma o resta +5, +10, +15, -5, -10 o -15 puntos al resultado mensual.',176);
+   doc.text(a,18,y+11);
+   const bY=y+11+a.length*3.05+1;
+   const b=doc.splitTextToSize('Marcador de categoría: cada registro positivo suma +1 y cada registro negativo resta -1 en la categoría correspondiente.',176);
+   doc.text(b,18,bY);
+   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);
+   doc.text('Ejemplo: +10 en Limpieza = +10 puntos generales y +1 en Limpieza.',18,y+25);
+   y+=34;
+
+   section(3,'Banderines automáticos');
+   paragraph(
+     'Los siete banderines institucionales se asignarán automáticamente desde diciembre–enero. No habrá votación. Para decidir cada banderín se revisará, en este orden: puntuación neta de la categoría; menor cantidad de puntos descontados; constancia de los reconocimientos; participación de diferentes docentes; y suficiencia y validez de los registros. Ningún grupo podrá obtener más de un banderín durante el mismo periodo.',
+     7.0,4
+   );
+
+   section(4,'Puntuaciones independientes de otras áreas');
+   paragraph(
+     'Además de los puntos registrados durante las clases, otras áreas de la escuela podrán otorgar o descontar puntos con base en sus propios registros. Estas puntuaciones son independientes de las siete categorías y se incorporarán al final del mes para formar parte del resultado oficial.',
+     7.0,3
+   );
+
+   const areaRows=[
+     ['Trabajo Social','Podrá reconocer al grupo con menor número de inasistencias y retardos, y aplicar descuentos de acuerdo con sus registros de asistencia y puntualidad.'],
+     ['Dirección','Podrá otorgar puntos por buen desempeño general y descontar cuando existan situaciones o incumplimientos que lo ameriten.'],
+     ['Orientación','Podrá reconocer a los grupos sin reportes o incidencias y aplicar descuentos cuando se acumulen reportes o incidencias registradas.'],
+     ['Prefectura','Podrá sumar puntos por formación correcta y cumplimiento de indicaciones, y descontar cuando el grupo no se forme o no atienda las indicaciones.']
+   ];
+   areaRows.forEach(([name,desc])=>{
+     doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(11,29,58);
+     doc.text(name,16,y);
+     doc.setFont('helvetica','normal');doc.setTextColor(21,32,51);
+     const lines=doc.splitTextToSize(desc,151);
+     doc.text(lines,47,y);
+     y+=Math.max(1,lines.length)*3.05+2.2;
+   });
+
+   doc.setFillColor(251,247,236);doc.roundedRect(14,y,188,12,2,2,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(139,107,32);
+   const endMonth=doc.splitTextToSize('Estas puntuaciones se incorporan al final del mes y pueden modificar el resultado final del periodo.',178);
+   doc.text(endMonth,19,y+5);y+=17;
+
+   section(5,'Bonos de arranque');
+   paragraph(
+     'Los tres mejores grupos de cada grado reciben +10, +7 y +5 puntos para iniciar el siguiente periodo. En cierres trimestrales también se reconocen los resultados académicos: +20 al mejor promedio de cada grado; +10 a todo grupo con promedio general de 8.5 o más; y +10 adicionales si alcanza 9.0 o más. Todos estos bonos son acumulables.',
+     6.9,2
+   );
+
+   doc.setDrawColor(220,226,236);doc.line(14,H-18,202,H-18);
+   doc.setFont('helvetica','bold');doc.setFontSize(6.6);doc.setTextColor(11,29,58);
+   doc.text('Objetivo: reconocer lo que el grupo hace bien y dar oportunidades reales de mejorar durante todo el periodo.',14,H-12);
+
+   // REVERSO: las siete categorías y todas sus conductas.
+   doc.addPage('letter','portrait');
+   addGuideHeader(doc,g,logo,'Aplicación desde diciembre–enero · Reverso');
+   y=35;
    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(139,107,32);
-   doc.text('1. ¿Qué cambia?',14,y); y+=4;
-   doc.setFont('helvetica','normal');doc.setFontSize(6.9);doc.setTextColor(21,32,51);
-   const intro=doc.splitTextToSize(
-     'A partir de diciembre–enero, el Grupo '+clean(g.group_code)+' competirá únicamente contra los otros grupos de su mismo grado. Los maestros seguirán usando su aplicación habitual; ya no tendrán que decidir cuántos puntos escribir. Elegirán la categoría y la conducta observada, y el sistema asignará automáticamente el valor correspondiente.',
-     188
-   );doc.text(intro,14,y);y+=intro.length*2.8+2;
-
-   doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(11,29,58);
-   doc.text('¿Cómo se asignarán los puntos?',14,y);y+=4;
-   doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(21,32,51);
-   const scoringIntro=doc.splitTextToSize(
-     'Cada conducta de la nueva modalidad ya tiene un valor definido. Las acciones positivas pueden sumar +5, +10 o +15 puntos; las acciones negativas pueden restar -5, -10 o -15 puntos. El valor depende de la conducta observada y de su importancia dentro de la categoría correspondiente.',
+   doc.text('Las 7 categorías y sus puntuaciones',14,y);y+=5;
+   doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(21,32,51);
+   const catIntro=doc.splitTextToSize(
+     'Estas son las conductas que pueden sumar o restar puntos al grupo. Cada registro también modifica en +1 o -1 el marcador de la categoría correspondiente.',
      188
    );
-   doc.text(scoringIntro,14,y);
-   y+=scoringIntro.length*2.8+3;
+   doc.text(catIntro,14,y);y+=catIntro.length*3.05+5;
 
-   const dualBoxY=y;
-   doc.setFillColor(247,248,250);doc.roundedRect(14,dualBoxY,188,23,2,2,'F');
-   doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(11,29,58);
-   doc.text('Dos conteos al mismo tiempo',18,dualBoxY+5);
-
-   doc.setFont('helvetica','normal');doc.setFontSize(6.25);doc.setTextColor(21,32,51);
-   const generalLines=doc.splitTextToSize('Puntaje general: el movimiento suma o resta +5, +10, +15, -5, -10 o -15 puntos, según la conducta elegida.',176);
-   doc.text(generalLines,18,dualBoxY+9.5);
-
-   const categoryY=dualBoxY+9.5+(generalLines.length*2.7)+1;
-   const categoryLines=doc.splitTextToSize('Marcador de categoría: cada registro positivo suma +1 y cada registro negativo resta -1 en la categoría correspondiente.',176);
-   doc.text(categoryLines,18,categoryY);
-
-   const exampleY=categoryY+(categoryLines.length*2.7)+1;
-   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);
-   const exampleLines=doc.splitTextToSize('Ejemplo: +10 en Limpieza = +10 puntos generales y +1 en el marcador de Limpieza.',176);
-   doc.text(exampleLines,18,exampleY);
-   y=dualBoxY+25;
-
-   doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(139,107,32);
-   doc.text('2. Las 7 categorías y las conductas que puede registrar el maestro',14,y);y+=4;
-
-   const colX=[14,109], colW=90;
+   const colX=[14,109],colW=90;
    let colY=[y,y];
    NEW_MODE_ACTIONS.forEach((cat,idx)=>{
      const col=idx<4?0:1;
-     const x=colX[col]; let cy=colY[col];
-     doc.setFillColor(251,247,236);doc.roundedRect(x,cy,colW,4.8,1.5,1.5,'F');
-     doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(11,29,58);
-     doc.text(cat.title,x+2,cy+3.3);cy+=6;
-     doc.setFontSize(5.05);
-     cat.positive.forEach(a=>{
+     const x=colX[col];let cy=colY[col];
+     doc.setFillColor(251,247,236);doc.roundedRect(x,cy,colW,6.2,1.5,1.5,'F');
+     doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(11,29,58);
+     doc.text(cat.title,x+2.5,cy+4.1);cy+=8.2;
+
+     doc.setFont('helvetica','bold');doc.setFontSize(5.8);doc.setTextColor(25,92,65);
+     doc.text('SUMA PUNTOS',x+2,cy);cy+=3;
+     doc.setFont('helvetica','normal');doc.setFontSize(5.65);
+     cat.positive.forEach(item=>{
        doc.setTextColor(25,92,65);
-       const lines=doc.splitTextToSize('+'+a[1]+'  '+a[0],colW-4);
-       doc.text(lines,x+2,cy);cy+=lines.length*2.05;
+       const lines=doc.splitTextToSize('+'+item[1]+'  '+item[0],colW-4);
+       doc.text(lines,x+2,cy);cy+=lines.length*2.45+.5;
      });
-     cy+=.8;
-     cat.negative.forEach(a=>{
+
+     cy+=1;
+     doc.setFont('helvetica','bold');doc.setFontSize(5.8);doc.setTextColor(135,42,42);
+     doc.text('RESTA PUNTOS',x+2,cy);cy+=3;
+     doc.setFont('helvetica','normal');doc.setFontSize(5.65);
+     cat.negative.forEach(item=>{
        doc.setTextColor(135,42,42);
-       const lines=doc.splitTextToSize(String(a[1])+'  '+a[0],colW-4);
-       doc.text(lines,x+2,cy);cy+=lines.length*2.05;
+       const lines=doc.splitTextToSize(String(item[1])+'  '+item[0],colW-4);
+       doc.text(lines,x+2,cy);cy+=lines.length*2.45+.5;
      });
-     colY[col]=cy+3;
+     colY[col]=cy+4;
    });
 
-   y=Math.max(colY[0],colY[1])+1;
-   if(y>221)y=221;
-   doc.setDrawColor(201,164,73);doc.line(14,y,202,y);y+=5;
-   doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
-   doc.text('3. Banderines automáticos y competencia por grado',14,y);y+=3.5;
-   doc.setFont('helvetica','normal');doc.setFontSize(6.25);doc.setTextColor(21,32,51);
-   const band=doc.splitTextToSize(
-     'Los siete banderines institucionales se asignarán automáticamente desde diciembre–enero. No habrá votación. Para cada categoría se revisará: puntuación neta; menor cantidad de puntos descontados; constancia de los reconocimientos; participación de distintos docentes; y suficiencia/validez de los registros. Ningún grupo podrá obtener más de un banderín en el mismo periodo. El Mérito del mes se disputará por grado: habrá un ganador de 1.º, uno de 2.º y uno de 3.º.',
-     188
-   );doc.text(band,14,y);y+=band.length*2.55+2;
-
-   doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
-   doc.text('4. Puntuaciones independientes de otras áreas',14,y);y+=3.5;
-   doc.setFont('helvetica','normal');doc.setFontSize(6.1);doc.setTextColor(21,32,51);
-   const areasIntro=doc.splitTextToSize(
-     'Además de los registros cotidianos de los docentes, otras áreas de la escuela podrán otorgar o descontar puntos con base en sus propios registros. Estas puntuaciones son independientes de las categorías del maestro y se integrarán al cierre mensual.',
-     188
-   );doc.text(areasIntro,14,y);y+=areasIntro.length*2.5+1.5;
-
-   const areas=[
-     ['Trabajo Social','Podrá reconocer al grupo con menor número de inasistencias y retardos, y también aplicar descuentos de acuerdo con los registros de asistencia y puntualidad.'],
-     ['Dirección','Podrá otorgar puntos por buen desempeño general y descontar cuando existan situaciones o incumplimientos que lo ameriten.'],
-     ['Orientación','Podrá reconocer a los grupos sin reportes o incidencias y aplicar descuentos cuando se acumulen reportes o incidencias registradas.'],
-     ['Prefectura','Podrá sumar puntos por formación correcta y cumplimiento de indicaciones. También podrá aplicar descuentos cuando el grupo no se forme o no atienda las indicaciones.']
-   ];
-   areas.forEach(a=>{
-     doc.setFont('helvetica','bold');doc.setTextColor(11,29,58);doc.setFontSize(6.25);
-     doc.text(a[0]+':',15,y);
-     doc.setFont('helvetica','normal');doc.setTextColor(21,32,51);doc.setFontSize(5.9);
-     const al=doc.splitTextToSize(a[1],160);
-     doc.text(al,39,y);
-     y+=Math.max(1,al.length)*2.35+1;
-   });
-   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);doc.setFontSize(6.15);
-   const endMonth=doc.splitTextToSize('Importante: estas puntuaciones se incorporarán al final del mes y formarán parte del resultado oficial del periodo.',186);
-   doc.text(endMonth,15,y);y+=endMonth.length*2.45+2;
-
-   doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
-   doc.text('5. Bonos de arranque',14,y);y+=3.5;
-   doc.setFont('helvetica','normal');doc.setFontSize(6.2);doc.setTextColor(21,32,51);
-   const bonus=doc.splitTextToSize(
-     'Los tres mejores grupos de cada grado reciben +10, +7 y +5 puntos para iniciar el siguiente periodo. En cierres trimestrales también se reconocen resultados académicos: +20 al mejor promedio de cada grado; +10 a todo grupo con promedio general de 8.5 o más; y +10 adicionales si alcanza 9.0 o más. Estos bonos son acumulables.',
-     188
-   );doc.text(bonus,14,y);
-
+   const footY=Math.min(H-17,Math.max(colY[0],colY[1])+2);
    doc.setDrawColor(220,226,236);doc.line(14,H-18,202,H-18);
-   doc.setFont('helvetica','bold');doc.setFontSize(6.4);doc.setTextColor(11,29,58);
-   doc.text('Objetivo: reconocer lo que el grupo hace bien, corregir lo que necesita mejorar y dar oportunidades reales de avanzar durante todo el periodo.',14,H-12);
+   doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(11,29,58);
+   doc.text('Recuerda: cumplir sí tendrá beneficios. El buen desempeño sí será reconocido.',14,H-12);
  }
-
  async function generate(){
    const btn=$('#meritMonthlyGroupPdfBtn'),st=$('#meritMonthlyStatus'),sel=$('#meritMonthlyPeriod');
    if(!sel?.value)return;

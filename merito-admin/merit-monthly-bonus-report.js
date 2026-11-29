@@ -42,6 +42,20 @@
          .forEach((r,i)=>awards.push({...r,grade_rank:i+1,bonus:bonus(i+1)}));
      });
 
+     const academicRows=(academic?.academic_closure && academic?.complete && Array.isArray(academic.rows))?academic.rows:[];
+     const academicByGroup=Object.fromEntries(academicRows.map(x=>[String(x.group_code),Number(x.academic_bonus||0)]));
+     const positionByGroup=Object.fromEntries(awards.map(x=>[String(x.group_code),Number(x.bonus||0)]));
+     const bonusGroups=[...new Set([...Object.keys(positionByGroup),...Object.keys(academicByGroup)])]
+       .map(code=>({
+         group_code:code,
+         grade:Number(String(code).charAt(0)),
+         position_bonus:Number(positionByGroup[code]||0),
+         academic_bonus:Number(academicByGroup[code]||0),
+         total_bonus:Number(positionByGroup[code]||0)+Number(academicByGroup[code]||0)
+       }))
+       .filter(x=>x.total_bonus>0)
+       .sort((a,b)=>b.total_bonus-a.total_bonus||a.grade-b.grade||String(a.group_code).localeCompare(String(b.group_code),'es',{numeric:true}));
+
      const {jsPDF}=window.jspdf;
      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'letter'});
      const W=215.9,H=279.4;
@@ -103,7 +117,6 @@
      if(y>H-32)throw new Error('El contenido excede una hoja; se canceló para evitar superposiciones.');
 
      if(academic?.academic_closure && academic?.complete && Array.isArray(academic.rows)){
-       const academicRows=academic.rows;
        const best=academicRows.filter(x=>x.best_in_grade).sort((a,b)=>Number(a.grade)-Number(b.grade));
        const threshold=academicRows.filter(x=>x.meets_85).sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(b.average)-Number(a.average));
        doc.addPage('letter','portrait');
@@ -162,9 +175,60 @@
        doc.text('Jaime Armando Pérez Vázquez',16,H-18);
        doc.setFontSize(7);doc.setTextColor(102,112,133);
        doc.text('Reconocimientos académicos calculados con los promedios trimestrales registrados en el cierre.',16,H-11);
-       doc.setPage(1);
      }
 
+     // Última hoja: consolidado de todos los bonos de arranque.
+     doc.addPage('letter','portrait');
+     doc.setFillColor(11,29,58);doc.rect(0,0,W,29,'F');
+     doc.addImage(logo,'PNG',15,4,21,21);
+     doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);
+     doc.text('MÉRITO GABINO A. PALMA',42,12);
+     doc.setFont('helvetica','normal');doc.setFontSize(9);
+     doc.text('Bonos de arranque consolidados · '+clean(label),42,20);
+
+     let sy=40;
+     doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(139,107,32);
+     doc.text('¿Con cuántos puntos iniciará cada grupo?',16,sy);sy+=6;
+     doc.setFont('helvetica','normal');doc.setFontSize(8.6);doc.setTextColor(21,32,51);
+     const si=doc.splitTextToSize(
+       academicRows.length
+         ? 'Este concentrado suma el bono por posición obtenida dentro de su grado y los bonos académicos trimestrales. Todos los reconocimientos aplicables son acumulables.'
+         : 'Este concentrado muestra el bono de arranque obtenido por la posición alcanzada dentro de cada grado.',
+       184
+     );
+     doc.text(si,16,sy);sy+=si.length*3.8+7;
+
+     doc.setFillColor(247,248,250);doc.roundedRect(16,sy,184,10,2,2,'F');
+     doc.setFont('helvetica','bold');doc.setFontSize(8.2);doc.setTextColor(11,29,58);
+     doc.text('Grupo',20,sy+6);doc.text('Bono por lugar',64,sy+6);doc.text('Bono académico',112,sy+6);doc.text('TOTAL',170,sy+6);
+     sy+=16;
+
+     bonusGroups.forEach(x=>{
+       doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(21,32,51);
+       doc.text('Grupo '+clean(x.group_code),20,sy);
+       doc.setFont('helvetica','normal');doc.text(x.position_bonus?('+'+x.position_bonus):'—',72,sy);
+       doc.text(x.academic_bonus?('+'+x.academic_bonus):'—',124,sy);
+       doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);doc.text('+'+x.total_bonus+' pts',170,sy);
+       sy+=7;
+       doc.setDrawColor(235,238,243);doc.line(18,sy-3,198,sy-3);
+     });
+
+     sy+=5;
+     doc.setFillColor(251,247,236);doc.roundedRect(16,sy,184,18,3,3,'F');
+     doc.setTextColor(11,29,58);doc.setFont('helvetica','bold');doc.setFontSize(9);
+     doc.text('Estos son los únicos grupos que iniciarán el siguiente periodo con bono de arranque.',22,sy+7);
+     doc.setFont('helvetica','normal');doc.setFontSize(8);
+     doc.text('El total mostrado ya incluye la suma de todos los bonos que correspondan a cada grupo.',22,sy+13);
+
+     doc.setDrawColor(220,226,236);doc.line(16,H-29,200,H-29);
+     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(11,29,58);
+     doc.text('Administración del proyecto Mérito Gabino A. Palma',16,H-23);
+     doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(21,32,51);
+     doc.text('Jaime Armando Pérez Vázquez',16,H-18);
+     doc.setFontSize(7);doc.setTextColor(102,112,133);
+     doc.text('Concentrado automático de bonos de arranque del siguiente periodo.',16,H-11);
+
+     doc.setPage(1);
      doc.setDrawColor(220,226,236);doc.line(16,H-29,200,H-29);
      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(11,29,58);
      doc.text('Administración del proyecto Mérito Gabino A. Palma',16,H-23);

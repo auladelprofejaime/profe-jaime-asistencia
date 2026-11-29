@@ -268,6 +268,113 @@ function showActivation(invite=false){
  if(invite&&st)st.innerHTML='<div style="margin-top:14px;padding:18px;border:2px solid #c9962d;border-radius:18px;background:linear-gradient(135deg,#fff7d8,#fffdf5);color:#071a36;text-align:center;box-shadow:0 8px 22px rgba(7,26,54,.12)"><div style="font-size:2.2rem">🏆✨</div><div style="font-size:1.12rem;font-weight:900;margin:5px 0">¿Quieres participar en Mérito Gabino A. Palma?</div><div style="line-height:1.45">¡Nos dará mucho gusto contar contigo! Acércate o escríbele al <b>Profr. Jaime</b> para que te dé acceso.</div></div>';
 }
 const ISABEL_UNLIMITED_ID='b9fa8d3c-2e56-4dbe-b77f-8eb0483b4acb';
+
+const MERIT_NEW_MODE_LAUNCH='2026-12-01';
+const JAIME_PREVIEW_ID='66f7e427-8034-4177-987a-f96575820d4b';
+const MERIT_ACTIONS={
+ cleanliness:{label:'Limpieza',icon:'🧹',positive:[
+  ['Salón limpio',5],['Mobiliario limpio',5],['Dejan limpio el salón al finalizar la clase',5],['Cumplen con la limpieza asignada',5],['Iniciativa propia para limpiar',10],['Limpieza voluntaria de espacios comunes',15]
+ ],negative:[
+  ['Dejan basura en el salón',-5],['Mobiliario o área de trabajo sucia',-5],['No cumplen con la limpieza asignada',-5],['Ensucian nuevamente después de una indicación',-10],['Se niegan a recoger pese a la indicación',-10],['Deterioran intencionalmente la limpieza de un espacio común',-15]
+ ]},
+ uniform:{label:'Uniforme',icon:'👕',positive:[
+  ['Grupo completo con uniforme correcto',5],['Uniforme completo y limpio',5],['Cumplen con presentación indicada',5],['Corrigen de inmediato una observación de uniforme',5],['Constancia grupal en el uso correcto del uniforme',10],['Presentación ejemplar en actividad institucional',15]
+ ],negative:[
+  ['Incumplimiento general de uniforme',-5],['Prenda no autorizada',-5],['Presentación incompleta pese a indicación',-5],['Reincidencia grupal en uniforme',-10],['Se niegan a corregir la presentación',-10],['Incumplimiento generalizado en actividad institucional',-15]
+ ]},
+ punctuality:{label:'Puntualidad',icon:'⏱️',positive:[
+  ['Formación puntual',5],['Ingreso puntual a clase',5],['Regreso puntual después del receso',5],['Grupo listo antes de iniciar la actividad',5],['Formación ordenada y puntual por iniciativa propia',10],['Puntualidad ejemplar en actividad institucional',15]
+ ],negative:[
+  ['Retraso en la formación inicial',-5],['Retraso en la formación después del receso',-5],['Retraso grupal a clase',-5],['Retraso grupal en eventos',-5],['No se forman al inicio pese a las indicaciones',-10],['No se forman después del receso pese a las indicaciones',-10]
+ ]},
+ coexistence:{label:'Convivencia',icon:'🤝',positive:[
+  ['Trato respetuoso entre compañeros',5],['Resuelven un desacuerdo mediante diálogo',5],['Apoyan a un compañero que lo necesita',5],['Mantienen convivencia adecuada durante la clase',5],['Intervienen positivamente para mejorar la convivencia',10],['Acción sobresaliente de solidaridad grupal',15]
+ ],negative:[
+  ['Faltas de respeto entre compañeros',-5],['Burlas o comentarios inapropiados',-5],['Conflicto que interrumpe la clase',-5],['Reincidencia en conductas de confrontación',-10],['Agresión verbal pese a indicaciones',-10],['Conducta grupal grave que afecta la convivencia',-15]
+ ]},
+ responsibility:{label:'Responsabilidad',icon:'📋',positive:[
+  ['Cumplen con materiales solicitados',5],['Entregan el trabajo solicitado',5],['Siguen las indicaciones de la actividad',5],['Organizan adecuadamente su trabajo',5],['Cumplimiento sobresaliente de responsabilidades',10],['Apoyo voluntario y responsable en una tarea institucional',15]
+ ],negative:[
+  ['No cumplen con materiales solicitados',-5],['No realizan la actividad indicada',-5],['No siguen instrucciones de trabajo',-5],['Reincidencia en incumplimientos',-10],['Se niegan a realizar la actividad',-10],['Incumplimiento grave de una responsabilidad institucional',-15]
+ ]},
+ attitude:{label:'Actitud',icon:'⭐',positive:[
+  ['Buena disposición para trabajar',5],['Participación respetuosa y constante',5],['Mejoran su actitud después de una indicación',5],['Mantienen atención y disposición durante la clase',5],['Iniciativa positiva que favorece al grupo',10],['Actitud sobresaliente durante una actividad escolar',15]
+ ],negative:[
+  ['Actitud poco favorable para el trabajo',-5],['Interrumpen constantemente la clase',-5],['Ignoran indicaciones del docente',-5],['Reincidencia en actitud disruptiva',-10],['Se niegan a seguir indicaciones',-10],['Conducta grave que impide el desarrollo de la actividad',-15]
+ ]},
+ institutional_participation:{label:'Participación institucional',icon:'🏆',positive:[
+  ['Participación adecuada en actividad escolar',5],['Colaboran con la organización de una actividad',5],['Representan al grupo con responsabilidad',5],['Cumplen correctamente una comisión asignada',5],['Participación destacada por iniciativa propia',10],['Apoyo sobresaliente a la comunidad escolar',15]
+ ],negative:[
+  ['No cumplen una comisión asignada',-5],['Interrumpen una actividad institucional',-5],['No siguen indicaciones durante un evento',-5],['Reincidencia en incumplimientos durante actividades',-10],['Se niegan a participar en una responsabilidad asignada',-10],['Conducta grave que afecta una actividad institucional',-15]
+ ]}
+};
+function meritMexicoDate(){
+ try{
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const g=t=>parts.find(x=>x.type===t)?.value||'';return g('year')+'-'+g('month')+'-'+g('day');
+ }catch(_){return new Date().toISOString().slice(0,10)}
+}
+function meritNewModeEnabled(){return String(staff?.id||'')===JAIME_PREVIEW_ID||meritMexicoDate()>=MERIT_NEW_MODE_LAUNCH}
+function meritNewModePreview(){return String(staff?.id||'')===JAIME_PREVIEW_ID&&meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
+let meritQuickType='positive',meritQuickCategory='';
+function setQuickStatus(msg,kind=''){
+ const el=$('#quickModeStatus');if(!el)return;el.className=kind?kind:'';el.textContent=msg||'';
+}
+function renderQuickCategories(){
+ const box=$('#quickCategoryGrid');if(!box)return;
+ box.innerHTML=Object.entries(MERIT_ACTIONS).map(([key,c])=>'<button type="button" class="quick-category'+(key===meritQuickCategory?' active':'')+'" data-category="'+key+'"><span>'+c.icon+'</span><b>'+c.label+'</b></button>').join('');
+ box.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{meritQuickCategory=b.dataset.category;renderQuickCategories();renderQuickActions()});
+}
+function renderQuickActions(){
+ const box=$('#quickActionList'),title=$('#quickActionTitle');if(!box)return;
+ if(!meritQuickCategory){box.innerHTML='<div class="quick-empty">Selecciona una categoría para ver las acciones.</div>';if(title)title.textContent='4. Toca la acción observada';return}
+ const c=MERIT_ACTIONS[meritQuickCategory],rows=c[meritQuickType]||[];
+ if(title)title.textContent='4. '+c.label+' · '+(meritQuickType==='positive'?'Otorgar puntos':'Descontar puntos');
+ box.innerHTML=rows.map((a,i)=>'<button type="button" class="quick-action '+(meritQuickType==='positive'?'positive':'negative')+'" data-action-index="'+i+'"><span class="quick-action-text">'+escapeHtml(a[0])+'</span><strong>'+(a[1]>0?'+':'')+a[1]+'</strong></button>').join('');
+ box.querySelectorAll('[data-action-index]').forEach(b=>b.onclick=()=>applyQuickAction(Number(b.dataset.actionIndex)));
+}
+function setQuickType(type){
+ meritQuickType=type==='negative'?'negative':'positive';
+ $('#quickMovementType button').forEach(b=>b.classList.toggle('active',b.dataset.type===meritQuickType));
+ renderQuickActions();
+}
+function resetQuickMode(){
+ meritQuickCategory='';meritQuickType='positive';renderQuickCategories();renderQuickActions();setQuickStatus('');
+ $('#quickMovementType button').forEach(b=>b.classList.toggle('active',b.dataset.type==='positive'));
+}
+function applyQuickAction(index){
+ if(!group){setQuickStatus('Primero selecciona el grupo.','error');$('#groupButtons')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+ const c=MERIT_ACTIONS[meritQuickCategory],a=c?.[meritQuickType]?.[index];if(!c||!a)return;
+ const [label,value]=a;
+ if(meritNewModePreview()){
+  setQuickStatus('SIMULACIÓN: Grupo '+group+' · '+c.label+' · '+label+' · '+(value>0?'+':'')+value+' puntos. No se registraron puntos oficiales.','success');
+  const last=$('#quickPreviewResult');if(last){last.innerHTML='<b>✓ Así se registraría</b><span>Grupo '+escapeHtml(group)+' · '+escapeHtml(c.label)+' · '+escapeHtml(label)+' · <strong>'+(value>0?'+':'')+value+'</strong></span>';last.classList.remove('hidden')}
+  return;
+ }
+ points=value;
+ $('#criteria input').forEach(x=>x.checked=x.value===meritQuickCategory);
+ $('#reason').value=label;$('#reasonWrap')?.classList.remove('hidden');
+ $('#pointButtons button').forEach(x=>x.classList.toggle('active',Number(x.dataset.points)===value));
+ setQuickStatus('Preparando registro…');
+ $('#reviewBtn')?.click();
+}
+function setupNewMeritMode(){
+ const panel=$('#newMeritModeCard');if(!panel)return;
+ const enabled=meritNewModeEnabled();
+ panel.classList.toggle('hidden',!enabled);
+ const legacy=[$('#pointButtons')?.closest('.card'),$('#criteria')?.closest('.card'),$('#reviewBtn')?.closest('.card')].filter(Boolean);
+ legacy.forEach(x=>x.classList.toggle('new-mode-hidden',enabled));
+ if(!enabled)return;
+ const banner=$('#quickModeBanner');
+ if(banner){
+  banner.classList.toggle('preview',meritNewModePreview());
+  banner.innerHTML=meritNewModePreview()
+   ?'<b>VISTA PREVIA DEL ADMINISTRADOR</b><span>Esta modalidad se habilitará para el personal docente el martes 1 de diciembre. Tus pruebas de hoy no registran puntos oficiales.</span>'
+   :'<b>NUEVA MODALIDAD ACTIVA</b><span>Selecciona grupo, tipo de movimiento, categoría y acción. La aplicación asigna automáticamente los puntos.</span>';
+ }
+ renderQuickCategories();renderQuickActions();
+}
+
 function configureMeritPoints(){
  const box=$('#pointButtons');if(!box)return;
  const unlimited=String(staff?.id||'')===ISABEL_UNLIMITED_ID;
@@ -322,7 +429,7 @@ function showCapture(){
    pending?.classList.add('hidden');workspace?.classList.remove('hidden');
    $('#staffName').textContent=staff?.display_name||('ID '+(staff?.staff_code||''));
    $('#staffRole').textContent=mode==='trial'?'Acceso de prueba · Consejo Técnico':(staff?.subject_area||roleLabel(staff?.role_type));$('#staffIdVisible').textContent='ID: '+(staff?.staff_code||'—');
-   restoreMeritUpdateDraft();checkSystemReady();updateOfflineUI();refreshTieVotes();loadMonthlyBenefit().finally(()=>maybeShowWelcome());loadTeacherRanking();loadTeacherNotice();setTimeout(ensureNotificationGate,120);
+   setupNewMeritMode();restoreMeritUpdateDraft();checkSystemReady();updateOfflineUI();refreshTieVotes();loadMonthlyBenefit().finally(()=>maybeShowWelcome());loadTeacherRanking();loadTeacherNotice();setTimeout(ensureNotificationGate,120);
  }
 }
 

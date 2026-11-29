@@ -240,22 +240,15 @@
    );doc.text(intro,14,y);y+=intro.length*2.8+2;
 
    doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(11,29,58);
-   doc.text('Cómo calificará el docente',14,y);y+=4;
+   doc.text('¿Cómo se asignarán los puntos?',14,y);y+=4;
    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(21,32,51);
+   const scoringIntro=doc.splitTextToSize(
+     'Cada conducta de la nueva modalidad ya tiene un valor definido. Las acciones positivas pueden sumar +5, +10 o +15 puntos; las acciones negativas pueden restar -5, -10 o -15 puntos. El valor depende de la conducta observada y de su importancia dentro de la categoría correspondiente.',
+     188
+   );
+   doc.text(scoringIntro,14,y);
+   y+=scoringIntro.length*2.8+3;
 
-   const flowSteps=[
-     '1. Selecciona el grupo.',
-     '2. Elige una de las 7 categorías.',
-     '3. Indica si reconocerá o descontará.',
-     '4. Toca la conducta observada.',
-     '5. Revisa los datos y confirma el registro.'
-   ];
-   flowSteps.forEach(step=>{
-     const lines=doc.splitTextToSize(step,186);
-     doc.text(lines,15,y);
-     y+=lines.length*2.8;
-   });
-   y+=2;
    const dualBoxY=y;
    doc.setFillColor(247,248,250);doc.roundedRect(14,dualBoxY,188,23,2,2,'F');
    doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(11,29,58);

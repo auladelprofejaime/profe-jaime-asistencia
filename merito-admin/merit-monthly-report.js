@@ -166,10 +166,25 @@
    bitLines.forEach((t,i)=>{if(i===4)doc.setFont('helvetica','bold');doc.text(t,18,y);y+=3.9});
 
    y+=1.5;y=blockTitle(doc,'Recomendación para el próximo mes',y);
-   doc.setFont('helvetica','normal');doc.setFontSize(8.6);doc.setTextColor(21,32,51);
+   doc.setFont('helvetica','normal');doc.setFontSize(8.4);doc.setTextColor(21,32,51);
    const recBase=clean(g.recommendation)||'Mantengan el buen trabajo en equipo y concéntrense en los aspectos que pueden ayudarles a seguir avanzando el próximo mes.';
-   const rec=limitedLines(doc,recBase+' Confíen en el trabajo del grupo: con constancia y organización pueden mejorar su resultado.',184,3);
+   const rec=limitedLines(doc,recBase+' Confíen en el trabajo del grupo: con constancia y organización pueden mejorar su resultado.',184,2);
    doc.text(rec,16,y);
+   y+=rec.length*3.5+3;
+
+   y=blockTitle(doc,'Nueva modalidad del Mérito',y);
+   doc.setFont('helvetica','normal');doc.setFontSize(7.7);doc.setTextColor(21,32,51);
+   const newMode=doc.splitTextToSize(
+     'Ahora competirán únicamente contra los grupos de su mismo grado. Los puntos se registrarán en 7 categorías: Limpieza, Uniforme, Puntualidad, Convivencia, Responsabilidad, Actitud y Participación institucional. Las acciones positivas pueden valer +5, +10 o +15 puntos según su importancia.',
+     184
+   );
+   doc.text(newMode,16,y);y+=newMode.length*3.05+2;
+   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);
+   const potential=doc.splitTextToSize(
+     'Referencia de potencial: una acción máxima de +15 en cada categoría durante los 5 días = hasta 525 puntos en una semana. Es un ejemplo ilustrativo, no un límite técnico.',
+     184
+   );
+   doc.text(potential,16,y);
 
    doc.setDrawColor(220,226,236);doc.line(16,H-30,200,H-30);
    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(11,29,58);

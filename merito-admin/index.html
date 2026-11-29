@@ -73,7 +73,7 @@ main{max-width:1180px;margin:0 auto;padding:14px}
 <button class="secondary meritNav" data-merit-pane="benefits">🎁 Beneficios</button>
 <button class="secondary meritNav" data-merit-pane="weekly">📣 Publicación semanal</button>
 <button class="secondary meritNav" data-merit-pane="monthly">📅 Cierre mensual</button>
-<button class="secondary meritNav" data-merit-pane="voting">🗳️ Votaciones</button>
+<button class="secondary meritNav" data-merit-pane="voting">🏳️ Banderines automáticos</button>
 <button class="secondary meritNav" data-merit-pane="annual">📊 Acumulado anual</button>
 <button class="secondary meritNav" data-merit-pane="publication">📢 Publicar ganador</button>
 <button class="secondary meritNav" data-merit-pane="teacher-notice">📣 Aviso a docentes</button>
@@ -103,17 +103,11 @@ main{max-width:1180px;margin:0 auto;padding:14px}
 <div id="merit-monthly" class="merit-pane card"><div class="section"><div><h2>Cierre mensual</h2><p class="hint">Revisa el resultado antes de cerrar.</p></div></div><label>Periodo<select id="meritMonthlyPeriod"></select></label><div class="actions"><button id="meritMonthlyPreviewBtn" class="secondary" onclick="loadMeritMonthlyPreview()">Vista previa del cierre</button><button id="meritMonthlyGroupPdfBtn" class="secondary">Generar PDF por grupos</button><button id="meritMonthlyBonusPdfBtn" class="secondary">Generar reporte final PDF</button><button id="meritMonthlyCloseBtn" class="primary" onclick="closeMeritMonth()">Cerrar mes</button><button id="meritMonthlyPublishBtn" class="secondary" onclick="publishMeritMonth()">Publicar resultado oficial</button></div><p id="meritMonthlyStatus" class="message"></p><div id="meritMonthlyPreview" class="tablewrap"></div><div id="meritTieResolutions"></div><div id="meritMonthlyResult"></div></div>
 
 <div id="merit-voting" class="merit-pane card">
-<div class="section"><div><h2>Votaciones</h2><p class="hint">Controla la votación externa de categorías desde un solo lugar.</p></div><button id="meritVotingRefresh" class="secondary" type="button">Actualizar</button></div>
+<div class="section"><div><h2>Banderines automáticos</h2><p class="hint">Vista previa de la asignación automática de los siete reconocimientos institucionales. No requiere votación.</p></div><button id="meritVotingRefresh" class="secondary" type="button">Actualizar</button></div>
 <label>Periodo<select id="meritVotingPeriod"></select></label>
-<div class="formgrid">
-<label>Fecha de cierre<input id="meritVotingCloseDate" type="date"></label>
-<label>Hora de cierre<input id="meritVotingCloseTime" type="time" value="21:00"></label>
-</div>
-<div class="actions">
-<button id="meritVotingOpen" class="primary" type="button">Abrir votación de categorías</button>
-<button id="meritVotingUpdateDeadline" class="secondary" type="button">Cambiar fecha y hora de cierre</button>
-<button id="meritVotingClose" class="secondary" type="button">Cerrar votación ahora</button>
-<button id="meritVotingCopyLink" class="secondary" type="button">Copiar enlace</button>
+<div style="padding:10px 12px;border-radius:12px;background:#fffaf0;margin:10px 0">
+<b>Criterios de desempate:</b> puntuación neta por categoría → menor cantidad de puntos descontados → constancia de los reconocimientos → participación de diferentes docentes → suficiencia y validez de los registros.<br>
+<b>Regla:</b> ningún grupo puede obtener más de un banderín durante el mismo periodo.
 </div>
 <p id="meritVotingStatus" class="message"></p>
 <div id="meritVotingSummary" class="card" style="margin-top:14px;padding:16px;background:#fffaf0;border:1px solid #d9c483"></div>

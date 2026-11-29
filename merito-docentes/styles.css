@@ -263,3 +263,22 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
 .formation-quick-btn.positive strong{background:#0b8739}.formation-quick-btn.negative strong{background:#b51f2c}
 .formation-quick-btn.selected{outline:3px solid #d2a62d;box-shadow:0 0 0 5px rgba(210,166,45,.18)}
 @media(max-width:650px){#formationQuickGrid{grid-template-columns:1fr}}
+
+/* v112 · acceso rápido de formación más compacto y secundario */
+.formation-quick-card{padding:12px!important;margin-bottom:10px!important;border-width:1px!important}
+.formation-quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.formation-quick-head h2{font-size:1rem!important;margin:0!important}
+.formation-quick-head p{font-size:.74rem!important;margin:2px 0 8px!important;line-height:1.2}
+.formation-quick-head .badge{font-size:.62rem!important;padding:4px 7px!important}
+#formationQuickGrid{gap:8px!important}
+.formation-quick-block{padding:8px!important;border-radius:11px!important}
+.formation-quick-block h3{font-size:.82rem!important;margin:0 0 6px!important}
+.formation-quick-actions{gap:5px!important}
+.formation-quick-btn{padding:7px 8px!important;min-height:38px!important;border-radius:9px!important;gap:7px!important}
+.formation-quick-btn span{font-size:.73rem!important;line-height:1.1!important;font-weight:760!important}
+.formation-quick-btn strong{min-width:38px!important;height:27px!important;font-size:.76rem!important;border-radius:7px!important}
+@media(max-width:650px){
+ .formation-quick-card{padding:10px!important}
+ .formation-quick-head p{font-size:.7rem!important}
+ .formation-quick-btn{min-height:36px!important}
+}

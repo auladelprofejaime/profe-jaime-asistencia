@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='100';
+const MERIT_APP_VERSION='101';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -414,7 +414,7 @@ function showCapture(){
    $('#monthCloseNotice')?.classList.remove('hidden');
    $('#staffName').textContent=staff?.display_name||('ID '+(staff?.staff_code||''));
    $('#staffRole').textContent=staff?.subject_area||roleLabel(staff?.role_type);$('#staffIdVisible').textContent='ID: '+(staff?.staff_code||'—');
-   checkSystemReady();updateOfflineUI();refreshTieVotes();loadTeacherRanking();loadTeacherNotice();
+   setupNewMeritMode();checkSystemReady();updateOfflineUI();refreshTieVotes();loadTeacherRanking();loadTeacherNotice();
  }else if(!canCapture){
    $('#monthCloseNotice')?.classList.add('hidden');
    pending?.classList.remove('hidden');workspace?.classList.add('hidden');

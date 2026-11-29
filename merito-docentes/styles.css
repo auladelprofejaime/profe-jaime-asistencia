@@ -294,3 +294,14 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
 .quick-mode-banner.preview span{font-size:.69rem!important;line-height:1.15!important;opacity:.78}
 .training-note{margin-top:8px;font-size:.68rem;line-height:1.2;opacity:.65;font-weight:700}
 @media(max-width:520px){.quick-mode-banner.preview{align-items:flex-start!important;flex-direction:column!important;gap:2px!important}}
+
+/* v115 · ventanas horarias para formación rápida */
+.formation-quick-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
+.formation-quick-title h3{margin:0!important}
+.formation-time{font-size:.62rem;font-weight:850;line-height:1.1;padding:4px 6px;border-radius:999px;white-space:nowrap}
+.formation-time.open{background:#e9f7ee;color:#176b37;border:1px solid #b9dfc6}
+.formation-time.closed{background:#f3f3f3;color:#6b6b6b;border:1px solid #d8d8d8}
+.formation-quick-block.locked{background:#f8f8f8!important;border-color:#ddd!important}
+.formation-quick-btn.locked{opacity:.48;filter:grayscale(.35);cursor:not-allowed}
+.formation-quick-btn.locked strong{opacity:.7}
+@media(max-width:520px){.formation-quick-title{flex-direction:column;gap:4px}.formation-time{white-space:normal}}

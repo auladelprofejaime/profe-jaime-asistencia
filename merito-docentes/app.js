@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='114';
+const MERIT_APP_VERSION='115';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -408,17 +408,52 @@ const MERIT_FORMATION_QUICK={
  ]
 };
 let meritQuickType='positive',meritQuickCategory='',meritQuickPending=null,meritQuickBusy=false;
+function meritMexicoMinutes(){
+ try{
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  const get=t=>Number(parts.find(x=>x.type===t)?.value||0);
+  return get('hour')*60+get('minute');
+ }catch(_){const d=new Date();return d.getHours()*60+d.getMinutes()}
+}
+function meritFormationWindow(period){
+ if(meritNewModePreview())return {open:true,training:true};
+ const m=meritMexicoMinutes();
+ if(period==='start')return {open:m>=450&&m<=500,training:false};
+ if(period==='recess')return {open:m>=660&&m<=720,training:false};
+ return {open:false,training:false};
+}
+function formationLockedMessage(period){
+ const m=meritMexicoMinutes();
+ if(period==='start'){
+  if(m>=660&&m<=720)return 'Esta opción corresponde al inicio de la jornada. Ahorita nos encontramos en la formación después del receso; selecciona esa opción.';
+  if(m<450)return 'La formación de inicio de jornada se habilita de 7:30 a 8:20.';
+  return 'La formación de inicio de jornada solo puede registrarse de 7:30 a 8:20.';
+ }
+ if(period==='recess'){
+  if(m>=450&&m<=500)return 'Esta opción corresponde a la formación después del receso. Ahorita nos encontramos en la formación de inicio de jornada.';
+  if(m<660)return 'La formación después del receso se habilita de 11:00 a 12:00.';
+  return 'La formación después del receso solo puede registrarse de 11:00 a 12:00.';
+ }
+ return 'Esta opción no está disponible en este momento.';
+}
 function renderFormationQuick(){
  const box=$('#formationQuickGrid');if(!box)return;
  const labels={start:'Inicio de la jornada escolar',recess:'Después del receso'};
- box.innerHTML=Object.entries(MERIT_FORMATION_QUICK).map(([key,rows])=>
-  '<section class="formation-quick-block"><h3>'+labels[key]+'</h3><div class="formation-quick-actions">'+
-  rows.map((r,i)=>'<button type="button" class="formation-quick-btn '+(r.value>0?'positive':'negative')+'" data-formation-period="'+key+'" data-formation-index="'+i+'"><span>'+escapeHtml(r.label)+'</span><strong>'+(r.value>0?'+':'')+r.value+'</strong></button>').join('')+
-  '</div></section>'
- ).join('');
+ const times={start:'7:30–8:20',recess:'11:00–12:00'};
+ box.innerHTML=Object.entries(MERIT_FORMATION_QUICK).map(([key,rows])=>{
+  const state=meritFormationWindow(key),locked=!state.open;
+  return '<section class="formation-quick-block '+(locked?'locked':'')+'" data-formation-block="'+key+'">'+
+   '<div class="formation-quick-title"><h3>'+labels[key]+'</h3><span class="formation-time '+(locked?'closed':'open')+'">'+
+   (state.training?'Disponible para capacitación':(locked?'Fuera de horario · ':'Disponible · ')+times[key])+'</span></div>'+
+   '<div class="formation-quick-actions">'+
+   rows.map((r,i)=>'<button type="button" aria-disabled="'+(locked?'true':'false')+'" class="formation-quick-btn '+(r.value>0?'positive':'negative')+(locked?' locked':'')+'" data-formation-period="'+key+'" data-formation-index="'+i+'"><span>'+escapeHtml(r.label)+'</span><strong>'+(r.value>0?'+':'')+r.value+'</strong></button>').join('')+
+   '</div></section>';
+ }).join('');
  box.querySelectorAll('[data-formation-period]').forEach(b=>b.onclick=()=>{
+   const period=b.dataset.formationPeriod,state=meritFormationWindow(period);
+   if(!state.open){setQuickStatus(formationLockedMessage(period),'error');return}
    if(!group){setQuickStatus('Primero selecciona el grupo.','error');$('#groupButtons')?.scrollIntoView({behavior:'smooth',block:'center'});return}
-   const row=MERIT_FORMATION_QUICK[b.dataset.formationPeriod]?.[Number(b.dataset.formationIndex)];
+   const row=MERIT_FORMATION_QUICK[period]?.[Number(b.dataset.formationIndex)];
    if(!row)return;
    meritQuickPending={group:String(group),category:row.category,categoryLabel:row.categoryLabel,label:row.label,value:row.value};
    Array.from(document.querySelectorAll('.formation-quick-btn')).forEach(x=>x.classList.toggle('selected',x===b));
@@ -1254,3 +1289,5 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('input',()=>{if(meritUpdatePending&&!meritCaptureInProgress())setTimeout(applyMeritUpdate,1000)});
 document.addEventListener('click',()=>{if(meritUpdatePending&&!meritCaptureInProgress())setTimeout(applyMeritUpdate,1000)});
 
+
+setInterval(()=>{if(meritNewModeEnabled())renderFormationQuick()},60000);

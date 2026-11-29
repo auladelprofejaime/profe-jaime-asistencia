@@ -15,12 +15,12 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='103';
+const MERIT_APP_VERSION='104';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
   !!$('#reason')?.value.trim()||!!$('#activationCode')?.value||!!$('#staffCode')?.value||
-  $('#pointButtons button.active').some(b=>b.dataset.points!=='')||!!$('#unlimitedMeritAmount')?.value.trim()||!!$('#criteria input:checked');
+  Array.from(document.querySelectorAll('#pointButtons button.active')).some(b=>b.dataset.points!=='')||!!$('#unlimitedMeritAmount')?.value.trim()||!!$('#criteria input:checked');
 }
 function applyMeritUpdate(fromReview=false){
  if(!meritUpdatePending||meritUpdateReloading||!navigator.onLine||document.visibilityState==='hidden'||(!fromReview&&meritCaptureInProgress()))return false;
@@ -56,7 +56,7 @@ function restoreMeritUpdateDraft(){
   const b=$$('#groupButtons button').find(x=>x.textContent===String(d.group));if(b)b.click();
   $('#pointButtons button[data-points="'+(d.points===null?'':Number(d.points))+'"]')?.click();
   $('#reason').value=String(d.reason||'');
-  $$('#criteria input').forEach(x=>x.checked=Array.isArray(d.criteria)&&d.criteria.includes(x.value));
+  $Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=Array.isArray(d.criteria)&&d.criteria.includes(x.value));
   captureNotice('App actualizada. Conservamos tu selección; pulsa REVISAR Y REGISTRAR para confirmarla.');
  }catch(_){try{sessionStorage.removeItem('meritUpdateCaptureDraft')}catch(__){}}
 }
@@ -339,12 +339,12 @@ function renderQuickActions(){
 }
 function setQuickType(type){
  meritQuickType=type==='negative'?'negative':'positive';
- $('#quickMovementType button').forEach(b=>b.classList.toggle('active',b.dataset.type===meritQuickType));
+ Array.from(document.querySelectorAll('#quickMovementType button')).forEach(b=>b.classList.toggle('active',b.dataset.type===meritQuickType));
  renderQuickActions();
 }
 function resetQuickMode(){
  meritQuickCategory='';meritQuickType='positive';renderQuickCategories();renderQuickActions();setQuickStatus('');
- $('#quickMovementType button').forEach(b=>b.classList.toggle('active',b.dataset.type==='positive'));
+ Array.from(document.querySelectorAll('#quickMovementType button')).forEach(b=>b.classList.toggle('active',b.dataset.type==='positive'));
 }
 function applyQuickAction(index){
  if(!group){setQuickStatus('Primero selecciona el grupo.','error');$('#groupButtons')?.scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -356,9 +356,9 @@ function applyQuickAction(index){
   return;
  }
  points=value;
- $('#criteria input').forEach(x=>x.checked=x.value===meritQuickCategory);
+ Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=x.value===meritQuickCategory);
  $('#reason').value=label;$('#reasonWrap')?.classList.remove('hidden');
- $('#pointButtons button').forEach(x=>x.classList.toggle('active',Number(x.dataset.points)===value));
+ Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',Number(x.dataset.points)===value));
  setQuickStatus('Preparando registro…');
  $('#reviewBtn')?.click();
 }
@@ -741,7 +741,7 @@ function renderGroups(){
 function selectMeritPointButton(b){
  if(!b||b.disabled)return;
  points=b.dataset.points===''?null:Number(b.dataset.points);
- $$('#pointButtons button').forEach(x=>x.classList.toggle('active',x===b));
+ $Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',x===b));
  $('#reasonWrap')?.classList.toggle('hidden',points===null);
 }
 // Keep delegation, but also bind each button directly. Some installed iOS PWAs can
@@ -849,9 +849,9 @@ $('#cancelConfirm').onclick=closeCaptureConfirmation;
 function resetCapture(){
  points=null;
  if($('#unlimitedMeritAmount'))$('#unlimitedMeritAmount').value='';
- $$('#pointButtons button').forEach(x=>x.classList.toggle('active',x.dataset.points===''));
+ $Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',x.dataset.points===''));
  $('#reason').value='';$('#reasonWrap').classList.add('hidden');
- $$('#criteria input').forEach(x=>x.checked=false);
+ $Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=false);
 }
 function showSaved(item,offline){
  closeCaptureConfirmation();

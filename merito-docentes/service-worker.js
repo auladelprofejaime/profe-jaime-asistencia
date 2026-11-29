@@ -1,5 +1,5 @@
-const C='merito-docentes-v1-103';
-const A=['./','index.html','styles.css?v=37','app.js?v=103','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest','version.json','layout-v52.css?v=62'];
+const C='merito-docentes-v1-104';
+const A=['./','index.html','styles.css?v=38','app.js?v=104','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest','version.json','layout-v52.css?v=62'];
 async function boundedFetch(request){
  const controller=new AbortController();let timer;
  try{return await Promise.race([fetch(request,{cache:'no-store',signal:controller.signal}),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('network_timeout'))},7000)})])}finally{clearTimeout(timer)}
@@ -17,9 +17,9 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
  for(const client of windows){
   if(!client.url.startsWith(self.registration.scope))continue;
-  client.postMessage({type:'MERIT_APP_UPDATED',version:'103'});
+  client.postMessage({type:'MERIT_APP_UPDATED',version:'104'});
   try{
-   const u=new URL(client.url);u.searchParams.set('appv','103');
+   const u=new URL(client.url);u.searchParams.set('appv','104');
    await client.navigate(u.href);
   }catch(_){}
  }

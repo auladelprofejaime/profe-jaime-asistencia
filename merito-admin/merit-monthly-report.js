@@ -240,21 +240,45 @@
    );doc.text(intro,14,y);y+=intro.length*2.8+2;
 
    doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(11,29,58);
-   doc.text('Cómo calificará el docente',14,y);y+=3.5;
-   doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(21,32,51);
-   const flow=doc.splitTextToSize(
-     '1) Selecciona el grupo.  2) Elige una de las 7 categorías.  3) Indica si reconocerá o descontará.  4) Toca la conducta observada.  5) Revisa y confirma.  Si el descuento es de −15, la app exige una explicación breve antes de registrarlo.',
-     188
-   );doc.text(flow,14,y);y+=flow.length*2.7+2;
+   doc.text('Cómo calificará el docente',14,y);y+=4;
+   doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(21,32,51);
 
-   doc.setFillColor(247,248,250);doc.roundedRect(14,y,188,18,2,2,'F');
+   const flowSteps=[
+     '1. Selecciona el grupo.',
+     '2. Elige una de las 7 categorías.',
+     '3. Indica si reconocerá o descontará.',
+     '4. Toca la conducta observada.',
+     '5. Revisa los datos y confirma el registro.'
+   ];
+   flowSteps.forEach(step=>{
+     const lines=doc.splitTextToSize(step,186);
+     doc.text(lines,15,y);
+     y+=lines.length*2.8;
+   });
+   y+=1;
+   const severe=doc.splitTextToSize('Importante: si el descuento es de -15 puntos, la app solicitará una explicación breve antes de permitir el registro.',186);
+   doc.setFont('helvetica','bold');doc.setTextColor(135,42,42);
+   doc.text(severe,15,y);
+   y+=severe.length*2.8+3;
+
+   const dualBoxY=y;
+   doc.setFillColor(247,248,250);doc.roundedRect(14,dualBoxY,188,23,2,2,'F');
    doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(11,29,58);
-   doc.text('Dos conteos al mismo tiempo',18,y+5);
-   doc.setFont('helvetica','normal');doc.setFontSize(6.4);doc.setTextColor(21,32,51);
-   const dual=doc.splitTextToSize(
-     'Puntaje general: el movimiento vale +5, +10, +15, −5, −10 o −15.  Marcador de categoría: cada reconocimiento positivo suma +1 y cada registro negativo resta −1 en esa categoría. Por ejemplo, +10 en Limpieza = +10 puntos generales y +1 en Limpieza.',
-     178
-   );doc.text(dual,18,y+9.5);y+=21;
+   doc.text('Dos conteos al mismo tiempo',18,dualBoxY+5);
+
+   doc.setFont('helvetica','normal');doc.setFontSize(6.25);doc.setTextColor(21,32,51);
+   const generalLines=doc.splitTextToSize('Puntaje general: el movimiento suma o resta +5, +10, +15, -5, -10 o -15 puntos, según la conducta elegida.',176);
+   doc.text(generalLines,18,dualBoxY+9.5);
+
+   const categoryY=dualBoxY+9.5+(generalLines.length*2.7)+1;
+   const categoryLines=doc.splitTextToSize('Marcador de categoría: cada registro positivo suma +1 y cada registro negativo resta -1 en la categoría correspondiente.',176);
+   doc.text(categoryLines,18,categoryY);
+
+   const exampleY=categoryY+(categoryLines.length*2.7)+1;
+   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);
+   const exampleLines=doc.splitTextToSize('Ejemplo: +10 en Limpieza = +10 puntos generales y +1 en el marcador de Limpieza.',176);
+   doc.text(exampleLines,18,exampleY);
+   y=dualBoxY+25;
 
    doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(139,107,32);
    doc.text('2. Las 7 categorías y las conductas que puede registrar el maestro',14,y);y+=4;

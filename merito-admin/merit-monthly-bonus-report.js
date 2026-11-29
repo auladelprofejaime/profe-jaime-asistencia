@@ -119,6 +119,7 @@
      if(academic?.academic_closure && academic?.complete && Array.isArray(academic.rows)){
        const best=academicRows.filter(x=>x.best_in_grade).sort((a,b)=>Number(a.grade)-Number(b.grade));
        const threshold=academicRows.filter(x=>x.meets_85).sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(b.average)-Number(a.average));
+       const excellence=academicRows.filter(x=>x.meets_90).sort((a,b)=>Number(a.grade)-Number(b.grade)||Number(b.average)-Number(a.average));
        doc.addPage('letter','portrait');
        doc.setFillColor(11,29,58);doc.rect(0,0,W,29,'F');
        doc.addImage(logo,'PNG',15,4,21,21);
@@ -160,12 +161,28 @@
          ay+=6;
        });
 
+       ay+=7;
+       doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(139,107,32);
+       doc.text('Grupos con promedio general de 9.0 o más',16,ay);ay+=5;
+       doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(21,32,51);
+       const ei=doc.splitTextToSize('Cada grupo que alcance al menos 9.0 de promedio general obtiene +10 puntos adicionales por excelencia académica. Este bono también es acumulable.',184);
+       doc.text(ei,16,ay);ay+=ei.length*3.7+6;
+       doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(11,29,58);
+       doc.text('Grupo',18,ay);doc.text('Grado',70,ay);doc.text('Promedio',112,ay);doc.text('Bono',162,ay);ay+=5;
+       excellence.forEach(x=>{
+         doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(21,32,51);
+         doc.text('Grupo '+clean(x.group_code),18,ay);
+         doc.setFont('helvetica','normal');doc.text(String(x.grade)+'º',70,ay);doc.text(Number(x.average).toFixed(2),112,ay);
+         doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);doc.text('+10 puntos',162,ay);
+         ay+=6;
+       });
+
        ay+=8;
-       doc.setFillColor(251,247,236);doc.roundedRect(16,ay,184,24,3,3,'F');
+       doc.setFillColor(251,247,236);doc.roundedRect(16,ay,184,28,3,3,'F');
        doc.setTextColor(11,29,58);doc.setFont('helvetica','bold');doc.setFontSize(9);
        doc.text('Bonos académicos acumulables',22,ay+7);
        doc.setFont('helvetica','normal');doc.setFontSize(8.3);
-       const note=doc.splitTextToSize('Si un grupo es el mejor promedio de su grado y además alcanza 8.5 o más, recibe ambos reconocimientos. Por ejemplo: +20 por mejor promedio del grado y +10 por alcanzar 8.5 o más = +30 puntos académicos.',170);
+       const note=doc.splitTextToSize('Los tres bonos académicos son acumulables: +20 por mejor promedio del grado, +10 por alcanzar 8.5 o más y +10 adicionales por alcanzar 9.0 o más. Un grupo puede recibir hasta +40 puntos académicos.',170);
        doc.text(note,22,ay+12);
 
        doc.setDrawColor(220,226,236);doc.line(16,H-29,200,H-29);

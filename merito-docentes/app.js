@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='98';
+const MERIT_APP_VERSION='100';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -314,8 +314,12 @@ function meritMexicoDate(){
   const g=t=>parts.find(x=>x.type===t)?.value||'';return g('year')+'-'+g('month')+'-'+g('day');
  }catch(_){return new Date().toISOString().slice(0,10)}
 }
-function meritNewModeEnabled(){return String(staff?.id||'')===JAIME_PREVIEW_ID||meritMexicoDate()>=MERIT_NEW_MODE_LAUNCH}
-function meritNewModePreview(){return String(staff?.id||'')===JAIME_PREVIEW_ID&&meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
+function meritIsJaimePreview(){
+ const id=String(staff?.id||''),code=String(staff?.staff_code||''),name=String(staff?.display_name||'').toLowerCase();
+ return id===JAIME_PREVIEW_ID||code==='700001'||name.includes('jaime armando perez')||name.includes('jaime armando pérez');
+}
+function meritNewModeEnabled(){return meritIsJaimePreview()||meritMexicoDate()>=MERIT_NEW_MODE_LAUNCH}
+function meritNewModePreview(){return meritIsJaimePreview()&&meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
 let meritQuickType='positive',meritQuickCategory='';
 function setQuickStatus(msg,kind=''){
  const el=$('#quickModeStatus');if(!el)return;el.className=kind?kind:'';el.textContent=msg||'';

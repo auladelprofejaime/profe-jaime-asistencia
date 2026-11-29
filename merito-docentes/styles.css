@@ -228,3 +228,23 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
 .quick-confirm-dialog #quickConfirmSummary{padding:8px 0 4px}
 .quick-confirm-dialog #quickConfirmSummary p{margin:7px 0;text-align:left}
 .quick-success-dialog p{line-height:1.5}
+
+/* v108 · simplificación de cabecera docente */
+#offlineCard{display:none!important}
+#benefitCard{
+  padding:11px 14px!important;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:6px 10px;
+  align-items:center;
+}
+#benefitCard>div:first-child{font-size:1.2rem!important;grid-row:1 / span 2}
+#benefitCard h2{font-size:1rem!important;margin:0!important;line-height:1.15}
+#benefitCard #benefitCardText{font-size:.78rem!important;line-height:1.25;margin:2px 0!important;color:var(--muted)}
+#benefitCard #benefitOpenBtn{width:auto!important;min-width:132px;padding:9px 12px!important;font-size:.78rem!important;grid-column:3;grid-row:1 / span 2}
+#benefitCard #benefitSavedText{grid-column:2 / -1;margin:2px 0 0!important;font-size:.76rem!important;line-height:1.25}
+@media(max-width:520px){
+ #benefitCard{grid-template-columns:auto minmax(0,1fr)}
+ #benefitCard #benefitOpenBtn{grid-column:1 / -1;grid-row:auto;width:100%!important}
+ #benefitCard #benefitSavedText{grid-column:1 / -1}
+}

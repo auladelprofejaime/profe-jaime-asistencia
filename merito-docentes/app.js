@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='112';
+const MERIT_APP_VERSION='113';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -469,10 +469,14 @@ function openQuickConfirm(){
   '<p><b>Categoría:</b> '+escapeHtml(p.categoryLabel)+'</p>'+
   '<p><b>Acción:</b> '+escapeHtml(p.label)+'</p>'+
   '<p class="muted">Todavía no se ha registrado ningún movimiento.</p>';
+ const noteWrap=$('#quickSevereNoteWrap'),note=$('#quickSevereNote');
+ const severe=p.value===-15;
+ if(noteWrap)noteWrap.classList.toggle('hidden',!severe);
+ if(note){note.value='';note.required=severe;}
  $('#quickConfirmSave').disabled=false;
  if(!dlg.open)dlg.showModal();
 }
-function closeQuickConfirm(){const dlg=$('#quickConfirmDialog');if(dlg?.open)dlg.close()}
+function closeQuickConfirm(){const dlg=$('#quickConfirmDialog');if(dlg?.open)dlg.close();const note=$('#quickSevereNote');if(note)note.value='';}
 function openQuickSuccess(item,offline=false,preview=false){
  const dlg=$('#quickSuccessDialog');if(!dlg)return;
  const title=$('#quickSuccessTitle'),text=$('#quickSuccessText');
@@ -489,8 +493,15 @@ function openQuickSuccess(item,offline=false,preview=false){
 }
 async function submitQuickConfirmed(){
  if(meritQuickBusy||!meritQuickPending)return;
- const p=meritQuickPending,btn=$('#quickConfirmSave');meritQuickBusy=true;if(btn)btn.disabled=true;
- const item={eventId:eventId(),capturedAt:new Date().toISOString(),group:p.group,points:p.value,reason:p.label,criteria:[p.category]};
+ const p=meritQuickPending,btn=$('#quickConfirmSave');
+ const severeNote=String($('#quickSevereNote')?.value||'').trim();
+ if(p.value===-15&&severeNote.length<5){
+  const st=$('#quickConfirmError');if(st)st.textContent='Describe brevemente qué ocurrió antes de registrar este descuento de −15.';
+  $('#quickSevereNote')?.focus();return;
+ }
+ meritQuickBusy=true;if(btn)btn.disabled=true;
+ const reason=p.value===-15?p.label+' Observación: '+severeNote:p.label;
+ const item={eventId:eventId(),capturedAt:new Date().toISOString(),group:p.group,points:p.value,reason,criteria:[p.category]};
  try{
   if(meritNewModePreview()){
    closeQuickConfirm();openQuickSuccess(item,false,true);meritQuickPending=null;return;

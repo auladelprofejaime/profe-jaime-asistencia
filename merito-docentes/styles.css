@@ -282,3 +282,8 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
  .formation-quick-head p{font-size:.7rem!important}
  .formation-quick-btn{min-height:36px!important}
 }
+
+.quick-severe-note{display:block;text-align:left;margin:12px 0;padding:12px;border:1px solid #e3c8cb;border-radius:12px;background:#fff8f8}
+.quick-severe-note b{display:block;margin-bottom:6px;color:#8f1823}
+.quick-severe-note textarea{width:100%;box-sizing:border-box;margin:0 0 5px}
+.quick-severe-note small{display:block;color:var(--muted);line-height:1.3}

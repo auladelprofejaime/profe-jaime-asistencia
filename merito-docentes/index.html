@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071a36"><title>Mérito Gabino A. Palma · Docentes</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=32">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=33">
 <style>
 .brand-byline{font-size:.82rem;font-weight:700;opacity:.82;margin-top:3px}
 .app-brand-footer{max-width:980px;margin:18px auto 26px;padding:14px 18px;text-align:center;font-size:.84rem;font-weight:700;opacity:.76;border-top:1px solid #cfba7c}
@@ -64,6 +64,29 @@
 <h2>1. Selecciona grado y grupo</h2>
 <div class="pills" id="gradeButtons"><button class="pill" data-grade="1">1.º</button><button class="pill" data-grade="2">2.º</button><button class="pill" data-grade="3">3.º</button></div>
 <div id="groupButtons" class="grid grid6" style="margin-top:12px"></div><p id="selectedGroupConfirm" class="success" style="margin:10px 0 0"></p>
+</div>
+
+<div id="newMeritModeCard" class="card hidden new-merit-mode">
+ <div id="quickModeBanner" class="quick-mode-banner"></div>
+ <div class="quick-step">
+  <div class="quick-step-title"><span>2</span><h2>Elige el tipo de movimiento</h2></div>
+  <div id="quickMovementType" class="quick-type-grid">
+   <button type="button" class="quick-type positive active" data-type="positive"><b>＋ OTORGAR PUNTOS</b><small>Reconocer una acción positiva</small></button>
+   <button type="button" class="quick-type negative" data-type="negative"><b>− DESCONTAR PUNTOS</b><small>Registrar un incumplimiento</small></button>
+  </div>
+ </div>
+ <div class="quick-step">
+  <div class="quick-step-title"><span>3</span><h2>Selecciona la categoría</h2></div>
+  <div id="quickCategoryGrid" class="quick-category-grid"></div>
+ </div>
+ <div class="quick-step">
+  <div class="quick-step-title"><span>4</span><h2 id="quickActionTitle">Toca la acción observada</h2></div>
+  <div id="quickActionList" class="quick-action-list"><div class="quick-empty">Selecciona una categoría para ver las acciones.</div></div>
+ </div>
+ <div id="quickPreviewResult" class="quick-preview-result hidden"></div>
+ <p id="quickModeStatus" role="status" aria-live="polite"></p>
+ <button id="quickResetBtn" type="button" class="secondary full">LIMPIAR SELECCIÓN</button>
+ <p class="quick-footnote">Tú seleccionas la acción. La aplicación asigna automáticamente la categoría, el motivo y los puntos.</p>
 </div>
 
 <div class="card">
@@ -166,4 +189,4 @@
  setTimeout(recovery,12000);
 })();
 </script>
-<script defer src="app.js?v=98" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=99" onerror="meritScriptLoadFailed()"></script></body></html>

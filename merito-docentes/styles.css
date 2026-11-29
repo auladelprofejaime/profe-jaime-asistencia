@@ -248,3 +248,18 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
  #benefitCard #benefitOpenBtn{grid-column:1 / -1;grid-row:auto;width:100%!important}
  #benefitCard #benefitSavedText{grid-column:1 / -1}
 }
+
+/* v110 · accesos rápidos de formación */
+.formation-quick-card{border:2px solid #d3a52d;background:linear-gradient(180deg,#fffdf7,#fff6dc)}
+.formation-quick-head h2{margin:4px 0 2px}
+.formation-quick-head p{margin:0 0 12px}
+#formationQuickGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formation-quick-block{border:1px solid #dcc98e;border-radius:15px;padding:12px;background:#fff}
+.formation-quick-block h3{margin:0 0 9px;color:var(--navy);font-size:.98rem}
+.formation-quick-actions{display:flex;flex-direction:column;gap:7px}
+.formation-quick-btn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 11px;border:1px solid #ddd5be;border-radius:11px;background:#fff;color:var(--ink)}
+.formation-quick-btn span{font-weight:800;line-height:1.15}
+.formation-quick-btn strong{display:grid;place-items:center;min-width:44px;height:32px;border-radius:9px;color:#fff}
+.formation-quick-btn.positive strong{background:#0b8739}.formation-quick-btn.negative strong{background:#b51f2c}
+.formation-quick-btn.selected{outline:3px solid #d2a62d;box-shadow:0 0 0 5px rgba(210,166,45,.18)}
+@media(max-width:650px){#formationQuickGrid{grid-template-columns:1fr}}

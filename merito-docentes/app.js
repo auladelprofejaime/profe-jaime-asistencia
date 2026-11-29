@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='109';
+const MERIT_APP_VERSION='110';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -389,7 +389,44 @@ function meritIsJaimePreview(){
 }
 function meritNewModeEnabled(){return meritIsJaimePreview()||meritMexicoDate()>=MERIT_NEW_MODE_LAUNCH}
 function meritNewModePreview(){return meritIsJaimePreview()&&meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
+const MERIT_FORMATION_QUICK={
+ start:[
+  {label:'Formación puntual al inicio de clases.',value:5,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'Formación inicial por iniciativa propia.',value:10,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'Formación ordenada al inicio de clases.',value:5,category:'attitude',categoryLabel:'Actitud'},
+  {label:'Retraso en la formación inicial.',value:-5,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'No se forman al inicio pese a las indicaciones.',value:-10,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'Desorden durante la formación inicial.',value:-5,category:'attitude',categoryLabel:'Actitud'}
+ ],
+ recess:[
+  {label:'Formación puntual después del receso.',value:5,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'Formación después del receso por iniciativa propia.',value:10,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'Formación ordenada después del receso.',value:5,category:'attitude',categoryLabel:'Actitud'},
+  {label:'Retraso en la formación después del receso.',value:-5,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'No se forman después del receso pese a las indicaciones.',value:-10,category:'punctuality',categoryLabel:'Puntualidad'},
+  {label:'Desorden durante la formación después del receso.',value:-5,category:'attitude',categoryLabel:'Actitud'}
+ ]
+};
 let meritQuickType='positive',meritQuickCategory='',meritQuickPending=null,meritQuickBusy=false;
+function renderFormationQuick(){
+ const box=$('#formationQuickGrid');if(!box)return;
+ const labels={start:'Inicio de la jornada escolar',recess:'Después del receso'};
+ box.innerHTML=Object.entries(MERIT_FORMATION_QUICK).map(([key,rows])=>
+  '<section class="formation-quick-block"><h3>'+labels[key]+'</h3><div class="formation-quick-actions">'+
+  rows.map((r,i)=>'<button type="button" class="formation-quick-btn '+(r.value>0?'positive':'negative')+'" data-formation-period="'+key+'" data-formation-index="'+i+'"><span>'+escapeHtml(r.label)+'</span><strong>'+(r.value>0?'+':'')+r.value+'</strong></button>').join('')+
+  '</div></section>'
+ ).join('');
+ box.querySelectorAll('[data-formation-period]').forEach(b=>b.onclick=()=>{
+   if(!group){setQuickStatus('Primero selecciona el grupo.','error');$('#groupButtons')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+   const row=MERIT_FORMATION_QUICK[b.dataset.formationPeriod]?.[Number(b.dataset.formationIndex)];
+   if(!row)return;
+   meritQuickPending={group:String(group),category:row.category,categoryLabel:row.categoryLabel,label:row.label,value:row.value};
+   Array.from(document.querySelectorAll('.formation-quick-btn')).forEach(x=>x.classList.toggle('selected',x===b));
+   setQuickStatus('Revisa los datos antes de confirmar.');
+   const err=$('#quickConfirmError');if(err)err.textContent='';
+   openQuickConfirm();
+ });
+}
 function setQuickStatus(msg,kind=''){
  const el=$('#quickModeStatus');if(!el)return;el.className=kind?kind:'';el.textContent=msg||'';
 }
@@ -417,6 +454,7 @@ function resetQuickMode(){
  const groups=$('#groupButtons');if(groups)groups.innerHTML='';
  const gc=$('#selectedGroupConfirm');if(gc)gc.textContent='';
  const preview=$('#quickPreviewResult');if(preview){preview.classList.add('hidden');preview.innerHTML=''}
+ Array.from(document.querySelectorAll('.formation-quick-btn')).forEach(b=>b.classList.remove('selected'));
  renderQuickCategories();renderQuickActions();setQuickStatus('');
  Array.from(document.querySelectorAll('#quickMovementType button')).forEach(b=>b.classList.toggle('active',b.dataset.type==='positive'));
  if($('#reason'))$('#reason').value='';
@@ -536,7 +574,7 @@ function setupNewMeritMode(){
    ?'<b>VISTA PREVIA DEL ADMINISTRADOR</b><span>Esta modalidad se habilitará para el personal docente el martes 1 de diciembre. Tus pruebas de hoy no registran puntos oficiales.</span>'
    :'<b>NUEVA MODALIDAD ACTIVA</b><span>Selecciona grupo, tipo de movimiento, categoría y acción. La aplicación asigna automáticamente los puntos.</span>';
  }
- bindQuickMovementType();renderQuickCategories();renderQuickActions();
+ bindQuickMovementType();renderFormationQuick();renderQuickCategories();renderQuickActions();
 }
 
 function configureMeritPoints(){

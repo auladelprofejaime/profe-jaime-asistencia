@@ -172,20 +172,6 @@
    doc.text(rec,16,y);
    y+=rec.length*3.5+3;
 
-   y=blockTitle(doc,'Nueva modalidad del Mérito',y);
-   doc.setFont('helvetica','normal');doc.setFontSize(7.7);doc.setTextColor(21,32,51);
-   const newMode=doc.splitTextToSize(
-     'Ahora competirán únicamente contra los grupos de su mismo grado. Los puntos se registrarán en 7 categorías: Limpieza, Uniforme, Puntualidad, Convivencia, Responsabilidad, Actitud y Participación institucional. Cada movimiento positivo registrado en una categoría suma +1 punto en el marcador de esa categoría y cada movimiento negativo resta 1, independientemente de los puntos generales (+5, +10, +15, etc.) que genere ese movimiento.',
-     184
-   );
-   doc.text(newMode,16,y);y+=newMode.length*3.05+2;
-   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);
-   const potential=doc.splitTextToSize(
-     'Referencia de potencial: una acción máxima de +15 en cada categoría durante los 5 días = hasta 525 puntos en una semana. Es un ejemplo ilustrativo, no un límite técnico.',
-     184
-   );
-   doc.text(potential,16,y);
-
    doc.setDrawColor(220,226,236);doc.line(16,H-30,200,H-30);
    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(11,29,58);
    doc.text('Administración del proyecto Mérito Gabino A. Palma',16,H-23);
@@ -194,6 +180,132 @@
    doc.setFontSize(7.2);doc.setTextColor(102,112,133);
    doc.text('Este reporte resume los registros del periodo y busca orientar al grupo para seguir mejorando.',16,H-11);
  }
+
+ const NEW_MODE_ACTIONS=[
+  {title:'Limpieza',positive:[
+   ['Salón limpio.',5],['Mobiliario limpio.',5],['Dejan limpio el salón al finalizar la clase.',5],['Cumplen con la limpieza asignada.',5],['Iniciativa propia para limpiar.',10],['Limpieza voluntaria de espacios comunes.',15]
+  ],negative:[
+   ['Salón sucio.',-5],['Mobiliario sucio.',-5],['Dejan basura al finalizar la clase.',-5],['Incumplen con la limpieza asignada.',-10],['No limpian pese a las indicaciones.',-10],['Ensucian intencionalmente espacios escolares.',-15]
+  ]},
+  {title:'Uniforme',positive:[
+   ['Uniforme completo.',5],['Uniforme correspondiente al día.',5],['Calzado reglamentario.',5],['Uso adecuado del uniforme.',5],['Cumplimiento del uniforme en eventos.',5],['Cumplimiento grupal durante toda la semana.',10]
+  ],negative:[
+   ['Uniforme incompleto.',-5],['Uniforme incorrecto.',-5],['Calzado no reglamentario.',-5],['Uso inadecuado del uniforme.',-5],['Incumplimiento del uniforme en eventos.',-5],['Incumplimiento grupal reiterado del uniforme.',-10]
+  ]},
+  {title:'Puntualidad',positive:[
+   ['Formación puntual al inicio de clases.',5],['Formación puntual después del receso.',5],['Inicio puntual de clase.',5],['Puntualidad en eventos escolares.',5],['Formación inicial por iniciativa propia.',10],['Formación después del receso por iniciativa propia.',10]
+  ],negative:[
+   ['Retraso en la formación inicial.',-5],['Retraso en la formación después del receso.',-5],['Retraso grupal a clase.',-5],['Retraso grupal en eventos.',-5],['No se forman al inicio pese a las indicaciones.',-10],['No se forman después del receso pese a las indicaciones.',-10]
+  ]},
+  {title:'Convivencia',positive:[
+   ['Trato respetuoso entre compañeros.',5],['Respeto hacia el personal escolar.',5],['Integración de todos los compañeros.',5],['Colaboración y apoyo entre compañeros.',5],['Resolución pacífica de conflictos.',10],['Acción ejemplar de solidaridad e inclusión.',15]
+  ],negative:[
+   ['Burlas o expresiones ofensivas colectivas.',-10],['Faltas de respeto hacia el personal escolar.',-10],['Exclusión intencional de compañeros.',-10],['Juegos bruscos de carácter colectivo.',-5],['Conflictos colectivos que afectan la convivencia.',-10],['Agresiones colectivas comprobadas.',-15]
+  ]},
+  {title:'Responsabilidad',positive:[
+   ['Materiales de trabajo completos.',5],['Cumplimiento de actividades asignadas.',5],['Buen trabajo durante la clase.',5],['Cuidado del mobiliario escolar.',5],['Cumplimiento de actividades durante suplencias.',10],['Cumplimiento destacado de responsabilidades grupales.',10]
+  ],negative:[
+   ['Falta generalizada de materiales.',-5],['Incumplimiento generalizado de actividades.',-5],['Falta generalizada de trabajo.',-5],['Daño intencional colectivo al mobiliario.',-15],['Incumplimiento durante suplencias.',-10],['Incumplimiento de compromisos grupales.',-10]
+  ]},
+  {title:'Actitud',positive:[
+   ['Buen comportamiento en clase.',5],['Atienden las indicaciones.',5],['Formación ordenada al inicio de clases.',5],['Formación ordenada después del receso.',5],['Buena disposición para trabajar.',5],['Comportamiento ejemplar sin supervisión constante.',10]
+  ],negative:[
+   ['Interrupciones constantes en clase.',-5],['Ignoran reiteradamente las indicaciones.',-10],['Desorden durante la formación inicial.',-5],['Desorden durante la formación después del receso.',-5],['Negativa grupal a trabajar.',-10],['Uso generalizado del celular sin autorización.',-10]
+  ]},
+  {title:'Participación institucional',positive:[
+   ['Participación en ceremonias cívicas.',5],['Participación en actividades institucionales.',5],['Participación en actividades deportivas o culturales.',5],['Apoyo en la organización de eventos.',10],['Participación destacada en concursos.',10],['Representación destacada de la institución.',15]
+  ],negative:[
+   ['Indisciplina durante ceremonias cívicas.',-5],['Incumplimiento injustificado de actividades institucionales.',-5],['Abandono colectivo de actividades sin autorización.',-10],['Incumplimiento de compromisos en eventos.',-10],['Interrupción intencional de eventos.',-10],['Conducta colectiva que impide el desarrollo de un evento.',-15]
+  ]}
+ ];
+
+ function addNewModePage(doc,g,label,logo){
+   doc.addPage('letter','portrait');
+   const W=215.9,H=279.4;
+   doc.setFillColor(11,29,58);doc.rect(0,0,W,27,'F');
+   if(logo){try{doc.addImage(logo,'PNG',14,4,18,18)}catch(_){}}
+   doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);
+   doc.text('NUEVA MODALIDAD · MÉRITO GABINO A. PALMA',38,10);
+   doc.setFont('helvetica','normal');doc.setFontSize(8);
+   doc.text('Guía para el Grupo '+clean(g.group_code)+' · Aplicación desde diciembre–enero',38,16);
+   doc.text('RECONOCEMOS LO QUE NOS HACE GRANDES',38,21);
+
+   let y=34;
+   doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(139,107,32);
+   doc.text('1. ¿Qué cambia?',14,y); y+=4;
+   doc.setFont('helvetica','normal');doc.setFontSize(6.9);doc.setTextColor(21,32,51);
+   const intro=doc.splitTextToSize(
+     'A partir de diciembre–enero, el Grupo '+clean(g.group_code)+' competirá únicamente contra los otros grupos de su mismo grado. Los maestros seguirán usando su aplicación habitual; ya no tendrán que decidir cuántos puntos escribir. Elegirán la categoría y la conducta observada, y el sistema asignará automáticamente el valor correspondiente.',
+     188
+   );doc.text(intro,14,y);y+=intro.length*2.8+2;
+
+   doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(11,29,58);
+   doc.text('Cómo calificará el docente',14,y);y+=3.5;
+   doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(21,32,51);
+   const flow=doc.splitTextToSize(
+     '1) Selecciona el grupo.  2) Elige una de las 7 categorías.  3) Indica si reconocerá o descontará.  4) Toca la conducta observada.  5) Revisa y confirma.  Si el descuento es de −15, la app exige una explicación breve antes de registrarlo.',
+     188
+   );doc.text(flow,14,y);y+=flow.length*2.7+2;
+
+   doc.setFillColor(247,248,250);doc.roundedRect(14,y,188,18,2,2,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(11,29,58);
+   doc.text('Dos conteos al mismo tiempo',18,y+5);
+   doc.setFont('helvetica','normal');doc.setFontSize(6.4);doc.setTextColor(21,32,51);
+   const dual=doc.splitTextToSize(
+     'Puntaje general: el movimiento vale +5, +10, +15, −5, −10 o −15.  Marcador de categoría: cada reconocimiento positivo suma +1 y cada registro negativo resta −1 en esa categoría. Por ejemplo, +10 en Limpieza = +10 puntos generales y +1 en Limpieza.',
+     178
+   );doc.text(dual,18,y+9.5);y+=21;
+
+   doc.setFont('helvetica','bold');doc.setFontSize(8.1);doc.setTextColor(139,107,32);
+   doc.text('2. Las 7 categorías y las conductas que puede registrar el maestro',14,y);y+=4;
+
+   const colX=[14,109], colW=90;
+   let colY=[y,y];
+   NEW_MODE_ACTIONS.forEach((cat,idx)=>{
+     const col=idx<4?0:1;
+     const x=colX[col]; let cy=colY[col];
+     doc.setFillColor(251,247,236);doc.roundedRect(x,cy,colW,4.8,1.5,1.5,'F');
+     doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(11,29,58);
+     doc.text(cat.title,x+2,cy+3.3);cy+=6;
+     doc.setFontSize(5.05);
+     cat.positive.forEach(a=>{
+       doc.setTextColor(25,92,65);
+       const lines=doc.splitTextToSize('+'+a[1]+'  '+a[0],colW-4);
+       doc.text(lines,x+2,cy);cy+=lines.length*2.05;
+     });
+     cy+=.8;
+     cat.negative.forEach(a=>{
+       doc.setTextColor(135,42,42);
+       const lines=doc.splitTextToSize(String(a[1])+'  '+a[0],colW-4);
+       doc.text(lines,x+2,cy);cy+=lines.length*2.05;
+     });
+     colY[col]=cy+3;
+   });
+
+   y=Math.max(colY[0],colY[1])+1;
+   if(y>221)y=221;
+   doc.setDrawColor(201,164,73);doc.line(14,y,202,y);y+=5;
+   doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
+   doc.text('3. Banderines automáticos y competencia por grado',14,y);y+=3.5;
+   doc.setFont('helvetica','normal');doc.setFontSize(6.25);doc.setTextColor(21,32,51);
+   const band=doc.splitTextToSize(
+     'Los siete banderines institucionales se asignarán automáticamente desde diciembre–enero. No habrá votación. Para cada categoría se revisará: puntuación neta; menor cantidad de puntos descontados; constancia de los reconocimientos; participación de distintos docentes; y suficiencia/validez de los registros. Ningún grupo podrá obtener más de un banderín en el mismo periodo. El Mérito del mes se disputará por grado: habrá un ganador de 1.º, uno de 2.º y uno de 3.º.',
+     188
+   );doc.text(band,14,y);y+=band.length*2.55+2;
+
+   doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
+   doc.text('4. Bonos de arranque',14,y);y+=3.5;
+   doc.setFont('helvetica','normal');doc.setFontSize(6.2);doc.setTextColor(21,32,51);
+   const bonus=doc.splitTextToSize(
+     'Los tres mejores grupos de cada grado reciben +10, +7 y +5 puntos para iniciar el siguiente periodo. En cierres trimestrales también se reconocen resultados académicos: +20 al mejor promedio de cada grado; +10 a todo grupo con promedio general de 8.5 o más; y +10 adicionales si alcanza 9.0 o más. Estos bonos son acumulables.',
+     188
+   );doc.text(bonus,14,y);
+
+   doc.setDrawColor(220,226,236);doc.line(14,H-18,202,H-18);
+   doc.setFont('helvetica','bold');doc.setFontSize(6.4);doc.setTextColor(11,29,58);
+   doc.text('Objetivo: reconocer lo que el grupo hace bien, corregir lo que necesita mejorar y dar oportunidades reales de avanzar durante todo el periodo.',14,H-12);
+ }
+
  async function generate(){
    const btn=$('#meritMonthlyGroupPdfBtn'),st=$('#meritMonthlyStatus'),sel=$('#meritMonthlyPeriod');
    if(!sel?.value)return;
@@ -206,7 +318,11 @@
      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'letter'});
      let logo=null;try{logo=await imageData('./icon-192.png')}catch(_){}
      const label=(sel.options[sel.selectedIndex]?.textContent||'Periodo').split(' · ')[0];
-     data.forEach((g,i)=>{if(i)doc.addPage('letter','portrait');addPage(doc,g,label,logo)});
+     data.forEach((g,i)=>{
+       if(i)doc.addPage('letter','portrait');
+       addPage(doc,g,label,logo);
+       addNewModePage(doc,g,label,logo);
+     });
      const name='Reporte_Merito_'+label.replace(/\s+/g,'_').replace(/[^\wáéíóúÁÉÍÓÚñÑ-]/g,'')+'.pdf';
      doc.save(name);
      if(st)st.innerHTML='<span class="success">✓ Reporte generado: una página por grupo.</span>';

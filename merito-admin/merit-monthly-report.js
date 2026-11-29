@@ -151,13 +151,15 @@
    const b=g.bitacora||{};
    const follow=Number(b.quality_adjustment||0)+Number(b.followup_extra||0);
    const loss=Number(b.loss_adjustment||0);
-   const bitTotal=Number(b.deduction||0)+follow+loss;
+   const condition=Number(b.condition_adjustment||0);
+   const bitTotal=Number(b.deduction||0)+follow+loss+condition;
    y=blockTitle(doc,'Bitácora del grupo',y);
    doc.setFontSize(8.8);doc.setTextColor(21,32,51);doc.setFont('helvetica','normal');
    const bitLines=[
      'Observaciones registradas: '+Number(b.observations||0),
      'Ajuste por número de observaciones: '+signed(b.deduction),
      'Seguimiento de la bitácora: '+signed(follow),
+     'Condiciones y cuidado de la bitácora: '+signed(condition),
      'No entrega o extravío: '+signed(loss),
      'Resultado total de bitácora: '+signed(bitTotal)+' puntos'
    ];

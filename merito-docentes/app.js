@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='108';
+const MERIT_APP_VERSION='109';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -273,42 +273,111 @@ const MERIT_NEW_MODE_LAUNCH='2026-12-01';
 const JAIME_PREVIEW_ID='66f7e427-8034-4177-987a-f96575820d4b';
 const MERIT_ACTIONS={
  cleanliness:{label:'Limpieza',icon:'🧹',positive:[
-  ['Salón limpio',5],['Mobiliario limpio',5],['Dejan limpio el salón al finalizar la clase',5],['Cumplen con la limpieza asignada',5],['Iniciativa propia para limpiar',10],['Limpieza voluntaria de espacios comunes',15]
+  ['Salón limpio.',5],
+  ['Mobiliario limpio.',5],
+  ['Dejan limpio el salón al finalizar la clase.',5],
+  ['Cumplen con la limpieza asignada.',5],
+  ['Iniciativa propia para limpiar.',10],
+  ['Limpieza voluntaria de espacios comunes.',15]
  ],negative:[
-  ['Dejan basura en el salón',-5],['Mobiliario o área de trabajo sucia',-5],['No cumplen con la limpieza asignada',-5],['Ensucian nuevamente después de una indicación',-10],['Se niegan a recoger pese a la indicación',-10],['Deterioran intencionalmente la limpieza de un espacio común',-15]
+  ['Salón sucio.',-5],
+  ['Mobiliario sucio.',-5],
+  ['Dejan basura al finalizar la clase.',-5],
+  ['Incumplen con la limpieza asignada.',-10],
+  ['No limpian pese a las indicaciones.',-10],
+  ['Ensucian intencionalmente espacios escolares.',-15]
  ]},
  uniform:{label:'Uniforme',icon:'👕',positive:[
-  ['Grupo completo con uniforme correcto',5],['Uniforme completo y limpio',5],['Cumplen con presentación indicada',5],['Corrigen de inmediato una observación de uniforme',5],['Constancia grupal en el uso correcto del uniforme',10],['Presentación ejemplar en actividad institucional',15]
+  ['Uniforme completo.',5],
+  ['Uniforme correspondiente al día.',5],
+  ['Calzado reglamentario.',5],
+  ['Uso adecuado del uniforme.',5],
+  ['Cumplimiento del uniforme en eventos.',5],
+  ['Cumplimiento grupal durante toda la semana.',10]
  ],negative:[
-  ['Incumplimiento general de uniforme',-5],['Prenda no autorizada',-5],['Presentación incompleta pese a indicación',-5],['Reincidencia grupal en uniforme',-10],['Se niegan a corregir la presentación',-10],['Incumplimiento generalizado en actividad institucional',-15]
+  ['Uniforme incompleto.',-5],
+  ['Uniforme incorrecto.',-5],
+  ['Calzado no reglamentario.',-5],
+  ['Uso inadecuado del uniforme.',-5],
+  ['Incumplimiento del uniforme en eventos.',-5],
+  ['Incumplimiento grupal reiterado del uniforme.',-10]
  ]},
  punctuality:{label:'Puntualidad',icon:'⏱️',positive:[
-  ['Formación puntual',5],['Ingreso puntual a clase',5],['Regreso puntual después del receso',5],['Grupo listo antes de iniciar la actividad',5],['Formación ordenada y puntual por iniciativa propia',10],['Puntualidad ejemplar en actividad institucional',15]
+  ['Formación puntual al inicio de clases.',5],
+  ['Formación puntual después del receso.',5],
+  ['Inicio puntual de clase.',5],
+  ['Puntualidad en eventos escolares.',5],
+  ['Formación inicial por iniciativa propia.',10],
+  ['Formación después del receso por iniciativa propia.',10]
  ],negative:[
-  ['Retraso en la formación inicial',-5],['Retraso en la formación después del receso',-5],['Retraso grupal a clase',-5],['Retraso grupal en eventos',-5],['No se forman al inicio pese a las indicaciones',-10],['No se forman después del receso pese a las indicaciones',-10]
+  ['Retraso en la formación inicial.',-5],
+  ['Retraso en la formación después del receso.',-5],
+  ['Retraso grupal a clase.',-5],
+  ['Retraso grupal en eventos.',-5],
+  ['No se forman al inicio pese a las indicaciones.',-10],
+  ['No se forman después del receso pese a las indicaciones.',-10]
  ]},
  coexistence:{label:'Convivencia',icon:'🤝',positive:[
-  ['Trato respetuoso entre compañeros',5],['Resuelven un desacuerdo mediante diálogo',5],['Apoyan a un compañero que lo necesita',5],['Mantienen convivencia adecuada durante la clase',5],['Intervienen positivamente para mejorar la convivencia',10],['Acción sobresaliente de solidaridad grupal',15]
+  ['Trato respetuoso entre compañeros.',5],
+  ['Respeto hacia el personal escolar.',5],
+  ['Integración de todos los compañeros.',5],
+  ['Colaboración y apoyo entre compañeros.',5],
+  ['Resolución pacífica de conflictos.',10],
+  ['Acción ejemplar de solidaridad e inclusión.',15]
  ],negative:[
-  ['Faltas de respeto entre compañeros',-5],['Burlas o comentarios inapropiados',-5],['Conflicto que interrumpe la clase',-5],['Reincidencia en conductas de confrontación',-10],['Agresión verbal pese a indicaciones',-10],['Conducta grupal grave que afecta la convivencia',-15]
+  ['Burlas o expresiones ofensivas colectivas.',-10],
+  ['Faltas de respeto hacia el personal escolar.',-10],
+  ['Exclusión intencional de compañeros.',-10],
+  ['Juegos bruscos de carácter colectivo.',-5],
+  ['Conflictos colectivos que afectan la convivencia.',-10],
+  ['Agresiones colectivas comprobadas.',-15]
  ]},
  responsibility:{label:'Responsabilidad',icon:'📋',positive:[
-  ['Cumplen con materiales solicitados',5],['Entregan el trabajo solicitado',5],['Siguen las indicaciones de la actividad',5],['Organizan adecuadamente su trabajo',5],['Cumplimiento sobresaliente de responsabilidades',10],['Apoyo voluntario y responsable en una tarea institucional',15]
+  ['Materiales de trabajo completos.',5],
+  ['Cumplimiento de actividades asignadas.',5],
+  ['Buen trabajo durante la clase.',5],
+  ['Cuidado del mobiliario escolar.',5],
+  ['Cumplimiento de actividades durante suplencias.',10],
+  ['Cumplimiento destacado de responsabilidades grupales.',10]
  ],negative:[
-  ['No cumplen con materiales solicitados',-5],['No realizan la actividad indicada',-5],['No siguen instrucciones de trabajo',-5],['Reincidencia en incumplimientos',-10],['Se niegan a realizar la actividad',-10],['Incumplimiento grave de una responsabilidad institucional',-15]
+  ['Falta generalizada de materiales.',-5],
+  ['Incumplimiento generalizado de actividades.',-5],
+  ['Falta generalizada de trabajo.',-5],
+  ['Daño intencional colectivo al mobiliario.',-15],
+  ['Incumplimiento durante suplencias.',-10],
+  ['Incumplimiento de compromisos grupales.',-10]
  ]},
  attitude:{label:'Actitud',icon:'⭐',positive:[
-  ['Buena disposición para trabajar',5],['Participación respetuosa y constante',5],['Mejoran su actitud después de una indicación',5],['Mantienen atención y disposición durante la clase',5],['Iniciativa positiva que favorece al grupo',10],['Actitud sobresaliente durante una actividad escolar',15]
+  ['Buen comportamiento en clase.',5],
+  ['Atienden las indicaciones.',5],
+  ['Formación ordenada al inicio de clases.',5],
+  ['Formación ordenada después del receso.',5],
+  ['Buena disposición para trabajar.',5],
+  ['Comportamiento ejemplar sin supervisión constante.',10]
  ],negative:[
-  ['Actitud poco favorable para el trabajo',-5],['Interrumpen constantemente la clase',-5],['Ignoran indicaciones del docente',-5],['Reincidencia en actitud disruptiva',-10],['Se niegan a seguir indicaciones',-10],['Conducta grave que impide el desarrollo de la actividad',-15]
+  ['Interrupciones constantes en clase.',-5],
+  ['Ignoran reiteradamente las indicaciones.',-10],
+  ['Desorden durante la formación inicial.',-5],
+  ['Desorden durante la formación después del receso.',-5],
+  ['Negativa grupal a trabajar.',-10],
+  ['Uso generalizado del celular sin autorización.',-10]
  ]},
- institutional_participation:{label:'Participación institucional',icon:'🏆',positive:[
-  ['Participación adecuada en actividad escolar',5],['Colaboran con la organización de una actividad',5],['Representan al grupo con responsabilidad',5],['Cumplen correctamente una comisión asignada',5],['Participación destacada por iniciativa propia',10],['Apoyo sobresaliente a la comunidad escolar',15]
+ institutional_participation:{label:'Participación institucional',icon:'📣',positive:[
+  ['Participación en ceremonias cívicas.',5],
+  ['Participación en actividades institucionales.',5],
+  ['Participación en actividades deportivas o culturales.',5],
+  ['Apoyo en la organización de eventos.',10],
+  ['Participación destacada en concursos.',10],
+  ['Representación destacada de la institución.',15]
  ],negative:[
-  ['No cumplen una comisión asignada',-5],['Interrumpen una actividad institucional',-5],['No siguen indicaciones durante un evento',-5],['Reincidencia en incumplimientos durante actividades',-10],['Se niegan a participar en una responsabilidad asignada',-10],['Conducta grave que afecta una actividad institucional',-15]
+  ['Indisciplina durante ceremonias cívicas.',-5],
+  ['Incumplimiento injustificado de actividades institucionales.',-5],
+  ['Abandono colectivo de actividades sin autorización.',-10],
+  ['Incumplimiento de compromisos en eventos.',-10],
+  ['Interrupción intencional de eventos.',-10],
+  ['Conducta colectiva que impide el desarrollo de un evento.',-15]
  ]}
-};
-function meritMexicoDate(){
+};function meritMexicoDate(){
  try{
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const g=t=>parts.find(x=>x.type===t)?.value||'';return g('year')+'-'+g('month')+'-'+g('day');

@@ -1,5 +1,5 @@
-const C='merito-docentes-v1-108';
-const A=['./','index.html','styles.css?v=42','app.js?v=108','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest','version.json','layout-v52.css?v=62'];
+const C='merito-docentes-v1-109';
+const A=['./','index.html','styles.css?v=42','app.js?v=109','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest','version.json','layout-v52.css?v=62'];
 async function boundedFetch(request){
  const controller=new AbortController();let timer;
  try{return await Promise.race([fetch(request,{cache:'no-store',signal:controller.signal}),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('network_timeout'))},7000)})])}finally{clearTimeout(timer)}
@@ -10,14 +10,14 @@ self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{
 })())});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const c=await caches.open(C);
- if(await c.match(new URL('index.html',self.registration.scope).href)&&await c.match(new URL('app.js?v=108',self.registration.scope).href)){
+ if(await c.match(new URL('index.html',self.registration.scope).href)&&await c.match(new URL('app.js?v=109',self.registration.scope).href)){
   const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('merito-docentes-')&&k!==C).map(k=>caches.delete(k)));
  }
  await self.clients.claim();
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
  for(const client of windows){
   if(!client.url.startsWith(self.registration.scope))continue;
-  client.postMessage({type:'MERIT_APP_UPDATED',version:'108'});
+  client.postMessage({type:'MERIT_APP_UPDATED',version:'109'});
   try{
    const u=new URL(client.url);u.searchParams.set('appv','105');
    await client.navigate(u.href);

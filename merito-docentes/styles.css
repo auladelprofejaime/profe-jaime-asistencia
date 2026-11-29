@@ -219,3 +219,12 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
  .quick-step{padding:14px}
  .quick-action{min-height:58px}
 }
+
+.quick-action.selected{outline:3px solid #d2a62d;box-shadow:0 0 0 5px rgba(210,166,45,.18)}
+.quick-confirm-dialog,.quick-success-dialog{text-align:center}
+.quick-confirm-icon,.quick-success-icon{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px;background:#0b8739;color:#fff;font-size:2rem;font-weight:950}
+.quick-confirm-score{display:inline-grid;place-items:center;min-width:76px;height:50px;border-radius:15px;color:#fff;font-size:1.4rem;font-weight:950;margin:4px auto 8px}
+.quick-confirm-score.positive{background:#0b8739}.quick-confirm-score.negative{background:#b51f2c}
+.quick-confirm-dialog #quickConfirmSummary{padding:8px 0 4px}
+.quick-confirm-dialog #quickConfirmSummary p{margin:7px 0;text-align:left}
+.quick-success-dialog p{line-height:1.5}

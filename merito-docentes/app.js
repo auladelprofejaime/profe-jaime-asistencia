@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='106';
+const MERIT_APP_VERSION='107';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -56,7 +56,7 @@ function restoreMeritUpdateDraft(){
   const b=$$('#groupButtons button').find(x=>x.textContent===String(d.group));if(b)b.click();
   $('#pointButtons button[data-points="'+(d.points===null?'':Number(d.points))+'"]')?.click();
   $('#reason').value=String(d.reason||'');
-  $Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=Array.isArray(d.criteria)&&d.criteria.includes(x.value));
+  Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=Array.isArray(d.criteria)&&d.criteria.includes(x.value));
   captureNotice('App actualizada. Conservamos tu selección; pulsa REVISAR Y REGISTRAR para confirmarla.');
  }catch(_){try{sessionStorage.removeItem('meritUpdateCaptureDraft')}catch(__){}}
 }
@@ -320,7 +320,7 @@ function meritIsJaimePreview(){
 }
 function meritNewModeEnabled(){return meritIsJaimePreview()||meritMexicoDate()>=MERIT_NEW_MODE_LAUNCH}
 function meritNewModePreview(){return meritIsJaimePreview()&&meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
-let meritQuickType='positive',meritQuickCategory='';
+let meritQuickType='positive',meritQuickCategory='',meritQuickPending=null,meritQuickBusy=false;
 function setQuickStatus(msg,kind=''){
  const el=$('#quickModeStatus');if(!el)return;el.className=kind?kind:'';el.textContent=msg||'';
 }
@@ -343,34 +343,115 @@ function setQuickType(type){
  renderQuickActions();
 }
 function resetQuickMode(){
- meritQuickCategory='';meritQuickType='positive';renderQuickCategories();renderQuickActions();setQuickStatus('');
+ meritQuickPending=null;meritQuickCategory='';meritQuickType='positive';grade=null;group=null;points=null;
+ Array.from(document.querySelectorAll('#gradeButtons button')).forEach(b=>b.classList.remove('active'));
+ const groups=$('#groupButtons');if(groups)groups.innerHTML='';
+ const gc=$('#selectedGroupConfirm');if(gc)gc.textContent='';
+ const preview=$('#quickPreviewResult');if(preview){preview.classList.add('hidden');preview.innerHTML=''}
+ renderQuickCategories();renderQuickActions();setQuickStatus('');
  Array.from(document.querySelectorAll('#quickMovementType button')).forEach(b=>b.classList.toggle('active',b.dataset.type==='positive'));
+ if($('#reason'))$('#reason').value='';
+ Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=false);
+}
+function openQuickConfirm(){
+ const dlg=$('#quickConfirmDialog');if(!dlg||!meritQuickPending)return;
+ const p=meritQuickPending;
+ $('#quickConfirmSummary').innerHTML='<div class="quick-confirm-score '+(p.value>0?'positive':'negative')+'">'+(p.value>0?'+':'')+p.value+'</div>'+
+  '<p><b>Grupo:</b> '+escapeHtml(p.group)+'</p>'+
+  '<p><b>Movimiento:</b> '+escapeHtml(p.value>0?'Otorgar puntos':'Descontar puntos')+'</p>'+
+  '<p><b>Categoría:</b> '+escapeHtml(p.categoryLabel)+'</p>'+
+  '<p><b>Acción:</b> '+escapeHtml(p.label)+'</p>'+
+  '<p class="muted">Todavía no se ha registrado ningún movimiento.</p>';
+ $('#quickConfirmSave').disabled=false;
+ if(!dlg.open)dlg.showModal();
+}
+function closeQuickConfirm(){const dlg=$('#quickConfirmDialog');if(dlg?.open)dlg.close()}
+function openQuickSuccess(item,offline=false,preview=false){
+ const dlg=$('#quickSuccessDialog');if(!dlg)return;
+ const title=$('#quickSuccessTitle'),text=$('#quickSuccessText');
+ if(preview){
+  title.textContent='Simulación completada';
+  text.innerHTML='Así se registraría: <b>Grupo '+escapeHtml(item.group)+' · '+(item.points>0?'+':'')+item.points+' puntos</b>.<br>No se modificaron los resultados oficiales.';
+ }else{
+  title.textContent=offline?'Registro guardado':'Puntos registrados';
+  text.innerHTML=offline
+   ?'<b>El movimiento quedó guardado en este dispositivo.</b><br>Se sincronizará automáticamente cuando vuelva la conexión.'
+   :'<b>Se registraron tus puntos correctamente.</b><br>Grupo '+escapeHtml(item.group)+' · '+(item.points>0?'+':'')+item.points+' puntos.';
+ }
+ if(!dlg.open)dlg.showModal();
+}
+async function submitQuickConfirmed(){
+ if(meritQuickBusy||!meritQuickPending)return;
+ const p=meritQuickPending,btn=$('#quickConfirmSave');meritQuickBusy=true;if(btn)btn.disabled=true;
+ const item={eventId:eventId(),capturedAt:new Date().toISOString(),group:p.group,points:p.value,reason:p.label,criteria:[p.category]};
+ try{
+  if(meritNewModePreview()){
+   closeQuickConfirm();openQuickSuccess(item,false,true);meritQuickPending=null;return;
+  }
+  if(benefitGateActive){
+   closeQuickConfirm();setQuickStatus(benefitCaptureNotice(),'error');
+   if(meritBenefitData?.review_status!=='pending'&&navigator.onLine&&!$('#benefitDialog')?.open)openBenefitDialog();
+   return;
+  }
+  if(mustCompleteFormalSetup()){
+   closeQuickConfirm();setQuickStatus('Antes de continuar, completa el cambio de NIP.','error');
+   if(navigator.onLine)openPinDialog(!!staff?.is_placeholder);return;
+  }
+  if(accessState?.can_capture===false){
+   closeQuickConfirm();setQuickStatus(accessState.message||'Tu cuenta no tiene autorización para registrar en este periodo.','error');return;
+  }
+  if(!navigator.onLine){
+   queueMovement(item);closeQuickConfirm();openQuickSuccess(item,true,false);
+  }else{
+   const d=await rpc('merit_register_movement',{
+    p_token:token,p_group_code:item.group,p_points:item.points,p_reason:item.reason,p_criteria:item.criteria,
+    p_client_event_id:item.eventId,p_captured_at:item.capturedAt
+   });
+   if(!d?.ok){
+    if(d.reason==='pin_change_required')openPinDialog(!!staff?.is_placeholder);
+    throw new Error(friendlyReason(d));
+   }
+   closeQuickConfirm();openQuickSuccess(item,false,false);
+  }
+  const txt='Grupo '+item.group+' · '+(item.points>0?'+':'')+item.points+' · '+(criteriaNames[item.criteria[0]]||item.criteria[0]);
+  $('#lastRecordText').textContent=txt;$('#lastRecord').classList.remove('hidden');
+  meritQuickPending=null;resetQuickMode();updateOfflineUI();
+ }catch(e){
+  setQuickStatus(e.message||String(e),'error');
+  const st=$('#quickConfirmError');if(st)st.textContent=e.message||String(e);
+ }finally{meritQuickBusy=false;if(btn)btn.disabled=false}
 }
 function applyQuickAction(index){
  if(!group){setQuickStatus('Primero selecciona el grupo.','error');$('#groupButtons')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const c=MERIT_ACTIONS[meritQuickCategory],a=c?.[meritQuickType]?.[index];if(!c||!a)return;
  const [label,value]=a;
- if(meritNewModePreview()){
-  setQuickStatus('SIMULACIÓN: Grupo '+group+' · '+c.label+' · '+label+' · '+(value>0?'+':'')+value+' puntos. No se registraron puntos oficiales.','success');
-  const last=$('#quickPreviewResult');if(last){last.innerHTML='<b>✓ Así se registraría</b><span>Grupo '+escapeHtml(group)+' · '+escapeHtml(c.label)+' · '+escapeHtml(label)+' · <strong>'+(value>0?'+':'')+value+'</strong></span>';last.classList.remove('hidden')}
-  return;
- }
- points=value;
- Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=x.value===meritQuickCategory);
- $('#reason').value=label;$('#reasonWrap')?.classList.remove('hidden');
- Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',Number(x.dataset.points)===value));
- setQuickStatus('Preparando registro…');
- $('#reviewBtn')?.click();
+ meritQuickPending={group:String(group),category:meritQuickCategory,categoryLabel:c.label,label,value};
+ Array.from(document.querySelectorAll('#quickActionList .quick-action')).forEach((b,i)=>b.classList.toggle('selected',i===index));
+ setQuickStatus('Revisa los datos antes de confirmar.');
+ const err=$('#quickConfirmError');if(err)err.textContent='';
+ openQuickConfirm();
 }
 function bindQuickMovementType(){
- const box=$('#quickMovementType');if(!box||box.dataset.bound==='1')return;
- box.dataset.bound='1';
- box.addEventListener('click',event=>{
-  const b=event.target.closest('button[data-type]');
-  if(!b||!box.contains(b))return;
-  event.preventDefault();
-  setQuickType(b.dataset.type);
- });
+ const box=$('#quickMovementType');if(box&&box.dataset.bound!=='1'){
+  box.dataset.bound='1';
+  box.addEventListener('click',event=>{
+   const b=event.target.closest('button[data-type]');
+   if(!b||!box.contains(b))return;
+   event.preventDefault();setQuickType(b.dataset.type);
+  });
+ }
+ const reset=$('#quickResetBtn');if(reset&&reset.dataset.bound!=='1'){
+  reset.dataset.bound='1';reset.addEventListener('click',event=>{event.preventDefault();resetQuickMode()});
+ }
+ const cancel=$('#quickConfirmCancel');if(cancel&&cancel.dataset.bound!=='1'){
+  cancel.dataset.bound='1';cancel.addEventListener('click',closeQuickConfirm);
+ }
+ const save=$('#quickConfirmSave');if(save&&save.dataset.bound!=='1'){
+  save.dataset.bound='1';save.addEventListener('click',submitQuickConfirmed);
+ }
+ const done=$('#quickSuccessClose');if(done&&done.dataset.bound!=='1'){
+  done.dataset.bound='1';done.addEventListener('click',()=>$('#quickSuccessDialog')?.close());
+ }
 }
 function setupNewMeritMode(){
  const panel=$('#newMeritModeCard');if(!panel)return;
@@ -751,7 +832,7 @@ function renderGroups(){
 function selectMeritPointButton(b){
  if(!b||b.disabled)return;
  points=b.dataset.points===''?null:Number(b.dataset.points);
- $Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',x===b));
+ Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',x===b));
  $('#reasonWrap')?.classList.toggle('hidden',points===null);
 }
 // Keep delegation, but also bind each button directly. Some installed iOS PWAs can
@@ -859,9 +940,9 @@ $('#cancelConfirm').onclick=closeCaptureConfirmation;
 function resetCapture(){
  points=null;
  if($('#unlimitedMeritAmount'))$('#unlimitedMeritAmount').value='';
- $Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',x.dataset.points===''));
+ Array.from(document.querySelectorAll('#pointButtons button')).forEach(x=>x.classList.toggle('active',x.dataset.points===''));
  $('#reason').value='';$('#reasonWrap').classList.add('hidden');
- $Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=false);
+ Array.from(document.querySelectorAll('#criteria input')).forEach(x=>x.checked=false);
 }
 function showSaved(item,offline){
  closeCaptureConfirmation();

@@ -313,7 +313,33 @@
    );doc.text(band,14,y);y+=band.length*2.55+2;
 
    doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
-   doc.text('4. Bonos de arranque',14,y);y+=3.5;
+   doc.text('4. Puntuaciones independientes de otras áreas',14,y);y+=3.5;
+   doc.setFont('helvetica','normal');doc.setFontSize(6.1);doc.setTextColor(21,32,51);
+   const areasIntro=doc.splitTextToSize(
+     'Además de los registros cotidianos de los docentes, otras áreas de la escuela podrán otorgar o descontar puntos con base en sus propios registros. Estas puntuaciones son independientes de las categorías del maestro y se integrarán al cierre mensual.',
+     188
+   );doc.text(areasIntro,14,y);y+=areasIntro.length*2.5+1.5;
+
+   const areas=[
+     ['Trabajo Social','Podrá reconocer al grupo con menor número de inasistencias y retardos, y también aplicar descuentos de acuerdo con los registros de asistencia y puntualidad.'],
+     ['Dirección','Podrá otorgar puntos por buen desempeño general y descontar cuando existan situaciones o incumplimientos que lo ameriten.'],
+     ['Orientación','Podrá reconocer a los grupos sin reportes o incidencias y aplicar descuentos cuando se acumulen reportes o incidencias registradas.'],
+     ['Prefectura','Podrá sumar puntos por formación correcta y cumplimiento de indicaciones. También podrá aplicar descuentos cuando el grupo no se forme o no atienda las indicaciones.']
+   ];
+   areas.forEach(a=>{
+     doc.setFont('helvetica','bold');doc.setTextColor(11,29,58);doc.setFontSize(6.25);
+     doc.text(a[0]+':',15,y);
+     doc.setFont('helvetica','normal');doc.setTextColor(21,32,51);doc.setFontSize(5.9);
+     const al=doc.splitTextToSize(a[1],160);
+     doc.text(al,39,y);
+     y+=Math.max(1,al.length)*2.35+1;
+   });
+   doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);doc.setFontSize(6.15);
+   const endMonth=doc.splitTextToSize('Importante: estas puntuaciones se incorporarán al final del mes y formarán parte del resultado oficial del periodo.',186);
+   doc.text(endMonth,15,y);y+=endMonth.length*2.45+2;
+
+   doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(139,107,32);
+   doc.text('5. Bonos de arranque',14,y);y+=3.5;
    doc.setFont('helvetica','normal');doc.setFontSize(6.2);doc.setTextColor(21,32,51);
    const bonus=doc.splitTextToSize(
      'Los tres mejores grupos de cada grado reciben +10, +7 y +5 puntos para iniciar el siguiente periodo. En cierres trimestrales también se reconocen resultados académicos: +20 al mejor promedio de cada grado; +10 a todo grupo con promedio general de 8.5 o más; y +10 adicionales si alcanza 9.0 o más. Estos bonos son acumulables.',

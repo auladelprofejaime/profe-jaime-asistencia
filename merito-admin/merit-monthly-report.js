@@ -255,12 +255,7 @@
      doc.text(lines,15,y);
      y+=lines.length*2.8;
    });
-   y+=1;
-   const severe=doc.splitTextToSize('Importante: si el descuento es de -15 puntos, la app solicitará una explicación breve antes de permitir el registro.',186);
-   doc.setFont('helvetica','bold');doc.setTextColor(135,42,42);
-   doc.text(severe,15,y);
-   y+=severe.length*2.8+3;
-
+   y+=2;
    const dualBoxY=y;
    doc.setFillColor(247,248,250);doc.roundedRect(14,dualBoxY,188,23,2,2,'F');
    doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(11,29,58);

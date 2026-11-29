@@ -92,15 +92,16 @@
  }
  function reasonList(doc,list,x,y,w,max=4){
    const rows=compactReasons(list,max);
-   doc.setFontSize(8.2);
+   doc.setFontSize(7.8);
    if(!rows.length){doc.setFont('helvetica','normal');doc.setTextColor(102,112,133);doc.text('Sin movimientos registrados.',x,y);return y+4.5}
    rows.forEach(r=>{
      doc.setFont('helvetica','normal');doc.setTextColor(21,32,51);
-     const txt=limitedLines(doc,shortText(r.reason,105),w-25,1);
+     const txt=doc.splitTextToSize(clean(r.reason),w-25);
      doc.text(txt,x,y);
      doc.setFont('helvetica','bold');
      doc.text(signed(r.points),x+w,y,{align:'right'});
-     y+=4.1;
+     const rowHeight=Math.max(1,txt.length)*3.25;
+     y+=rowHeight+1.1;
    });
    return y;
  }

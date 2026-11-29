@@ -47,7 +47,7 @@
  }
  function strengthsText(g){
    const pos=Array.isArray(g.positive_reasons)?g.positive_reasons:[];
-   const strengths=pos.slice(0,3).map(x=>shortText(x.reason,48)).filter(Boolean);
+   const strengths=pos.slice(0,3).map(x=>normalizedReason(x.reason)).filter(Boolean);
    if(strengths.length)return strengths.join(', ');
    return 'la participación y el esfuerzo sostenido del grupo';
  }
@@ -128,7 +128,7 @@
    let y=91;
    y=blockTitle(doc,'Así cerró tu grupo este mes',y);
    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(21,32,51);
-   const ana=limitedLines(doc,analysisText(g),184,4);doc.text(ana,16,y);y+=ana.length*3.8+3;
+   const ana=doc.splitTextToSize(analysisText(g),184);doc.text(ana,16,y);y+=ana.length*3.8+3;
    doc.setFont('helvetica','bold');doc.setTextColor(139,107,32);
    const mot=limitedLines(doc,motivationalText(g),184,3);doc.text(mot,16,y);y+=mot.length*3.8+4;
 

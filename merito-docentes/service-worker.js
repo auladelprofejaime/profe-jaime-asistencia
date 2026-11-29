@@ -1,5 +1,5 @@
-const C='merito-docentes-v1-98';
-const A=['./','index.html','styles.css?v=32','app.js?v=97','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest','version.json','layout-v52.css?v=62'];
+const C='merito-docentes-v1-99';
+const A=['./','index.html','styles.css?v=33','app.js?v=99','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest','version.json','layout-v52.css?v=62'];
 async function boundedFetch(request){
  const controller=new AbortController();let timer;
  try{return await Promise.race([fetch(request,{cache:'no-store',signal:controller.signal}),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('network_timeout'))},7000)})])}finally{clearTimeout(timer)}
@@ -15,7 +15,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  }
  await self.clients.claim();
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
- for(const client of windows)if(client.url.startsWith(self.registration.scope))client.postMessage({type:'MERIT_APP_UPDATED',version:'96'});
+ for(const client of windows)if(client.url.startsWith(self.registration.scope))client.postMessage({type:'MERIT_APP_UPDATED',version:'99'});
 })()));
 self.addEventListener('fetch',e=>{
  const request=e.request,url=new URL(request.url);

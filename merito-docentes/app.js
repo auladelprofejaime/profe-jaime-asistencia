@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='105';
+const MERIT_APP_VERSION='106';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -362,6 +362,16 @@ function applyQuickAction(index){
  setQuickStatus('Preparando registro…');
  $('#reviewBtn')?.click();
 }
+function bindQuickMovementType(){
+ const box=$('#quickMovementType');if(!box||box.dataset.bound==='1')return;
+ box.dataset.bound='1';
+ box.addEventListener('click',event=>{
+  const b=event.target.closest('button[data-type]');
+  if(!b||!box.contains(b))return;
+  event.preventDefault();
+  setQuickType(b.dataset.type);
+ });
+}
 function setupNewMeritMode(){
  const panel=$('#newMeritModeCard');if(!panel)return;
  const enabled=meritNewModeEnabled();
@@ -376,7 +386,7 @@ function setupNewMeritMode(){
    ?'<b>VISTA PREVIA DEL ADMINISTRADOR</b><span>Esta modalidad se habilitará para el personal docente el martes 1 de diciembre. Tus pruebas de hoy no registran puntos oficiales.</span>'
    :'<b>NUEVA MODALIDAD ACTIVA</b><span>Selecciona grupo, tipo de movimiento, categoría y acción. La aplicación asigna automáticamente los puntos.</span>';
  }
- renderQuickCategories();renderQuickActions();
+ bindQuickMovementType();renderQuickCategories();renderQuickActions();
 }
 
 function configureMeritPoints(){

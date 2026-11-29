@@ -231,7 +231,7 @@
       box.style.display='none';
       box.innerHTML=`
         <div class="section"><div><h3>Promedios trimestrales</h3>
-        <p class="hint">Solo aparece en cierres trimestrales. El mejor promedio de cada grado obtiene +20 puntos y todo grupo con promedio general de 8.5 o más obtiene +10 adicionales. Los bonos son acumulables.</p></div>
+        <p class="hint">Solo aparece en cierres trimestrales. El mejor promedio de cada grado obtiene +20 puntos; todo grupo con promedio general de 8.5 o más obtiene +10 adicionales; y todo grupo con 9.0 o más obtiene otros +10. Los bonos son acumulables.</p></div>
         <button id="meritAcademicRefresh27" class="secondary" type="button">Actualizar</button></div>
         <p id="meritAcademicSummary27" class="message"></p>
         <div id="meritAcademicTable27" class="tablewrap"></div>
@@ -257,11 +257,11 @@
       const rows=Array.isArray(d.rows)?d.rows:[];
       const editable=['open','frozen'].includes(String(d.period_status||''));
       sum.innerHTML=d.complete?'<span class="success">✓ Promedios trimestrales completos.</span>':'Captura los 18 promedios grupales del trimestre.';
-      table.innerHTML='<table><thead><tr><th>Grupo</th><th>Promedio</th><th>Mejor del grado</th><th>≥ 8.5</th><th>Bono académico</th></tr></thead><tbody>'+
+      table.innerHTML='<table><thead><tr><th>Grupo</th><th>Promedio</th><th>Mejor del grado</th><th>≥ 8.5</th><th>≥ 9.0</th><th>Bono académico</th></tr></thead><tbody>'+
         rows.map(x=>'<tr class="academicRow27" data-group="'+esc(x.group_code)+'"><td><b>'+esc(x.group_code)+'</b></td>'+
           '<td><input class="academicAvg27" type="number" min="0" max="10" step="0.01" value="'+(x.average==null?'':Number(x.average).toFixed(2))+'" '+(editable?'':'disabled')+' style="width:90px"></td>'+
           '<td>'+(x.best_in_grade?'<b>+20</b>':'—')+'</td><td>'+(x.meets_85?'<b>+10</b>':'—')+'</td>'+
-          '<td><b>+'+Number(x.academic_bonus||0)+'</b></td></tr>').join('')+'</tbody></table>';
+          '<td>'+(x.meets_90?'<b>+10</b>':'—')+'</td><td><b>+'+Number(x.academic_bonus||0)+'</b></td></tr>').join('')+'</tbody></table>';
       const save=$('#meritAcademicSave27');if(save)save.disabled=!editable;
       st.textContent=editable?'Los bonos académicos se reflejarán en el reporte final del cierre.':'Este periodo ya no admite cambios.';
     }catch(e){

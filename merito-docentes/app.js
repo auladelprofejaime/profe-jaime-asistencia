@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='113';
+const MERIT_APP_VERSION='114';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -583,7 +583,7 @@ function setupNewMeritMode(){
  if(banner){
   banner.classList.toggle('preview',meritNewModePreview());
   banner.innerHTML=meritNewModePreview()
-   ?'<b>VISTA PREVIA DEL ADMINISTRADOR</b><span>Esta modalidad se habilitará para el personal docente el martes 1 de diciembre. Tus pruebas de hoy no registran puntos oficiales.</span>'
+   ?'<b>MODO CAPACITACIÓN</b><span>El flujo es idéntico al real; los movimientos de esta sesión no modifican el ranking.</span>'
    :'<b>NUEVA MODALIDAD ACTIVA</b><span>Selecciona grupo, tipo de movimiento, categoría y acción. La aplicación asigna automáticamente los puntos.</span>';
  }
  bindQuickMovementType();renderFormationQuick();renderQuickCategories();renderQuickActions();

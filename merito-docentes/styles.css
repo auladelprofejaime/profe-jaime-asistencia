@@ -287,3 +287,10 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
 .quick-severe-note b{display:block;margin-bottom:6px;color:#8f1823}
 .quick-severe-note textarea{width:100%;box-sizing:border-box;margin:0 0 5px}
 .quick-severe-note small{display:block;color:var(--muted);line-height:1.3}
+
+/* v114 · capacitación discreta para usuario 700001 */
+.quick-mode-banner.preview{padding:7px 10px!important;display:flex!important;align-items:center!important;gap:8px!important;background:#f7f3e8!important;border:1px solid #d8c79a!important;box-shadow:none!important}
+.quick-mode-banner.preview b{font-size:.68rem!important;letter-spacing:.06em!important;white-space:nowrap}
+.quick-mode-banner.preview span{font-size:.69rem!important;line-height:1.15!important;opacity:.78}
+.training-note{margin-top:8px;font-size:.68rem;line-height:1.2;opacity:.65;font-weight:700}
+@media(max-width:520px){.quick-mode-banner.preview{align-items:flex-start!important;flex-direction:column!important;gap:2px!important}}

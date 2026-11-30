@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071a36"><title>Mérito Gabino A. Palma · Docentes</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=49">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=50">
 <style>
 .brand-byline{font-size:.82rem;font-weight:700;opacity:.82;margin-top:3px}
 .app-brand-footer{max-width:980px;margin:18px auto 26px;padding:14px 18px;text-align:center;font-size:.84rem;font-weight:700;opacity:.76;border-top:1px solid #cfba7c}
@@ -29,14 +29,63 @@
 </style><link rel="stylesheet" href="layout-v52.css?v=62"><style>.merit-welcome-dialog{text-align:center;max-width:560px}.merit-welcome-logo{display:block;max-width:150px;max-height:150px;margin:0 auto 10px}.merit-welcome-trophy{font-size:2.4rem}.merit-welcome-dialog p{line-height:1.5}.merit-welcome-dialog .primary{margin-top:14px}</style><style>.merit-confirm-fallback[open]{display:block;position:fixed;inset:8vh 12px auto;margin:0 auto;max-height:84vh;overflow:auto;z-index:10000;width:min(560px,calc(100vw - 24px))}</style></head><body>
 <header><img src="logo-merito.jpeg" alt=""><div><h1>Mérito Gabino A. Palma</h1><p>Captura para docentes autorizados</p><div class="brand-byline">Una app de Aula del Profe Jaime</div></div></header>
 <main>
-<section id="activation" class="card">
-<h2>Ingresar a Mérito Docentes</h2>
-<p class="muted">Escribe el ID y NIP que aparecen en tu hoja. Durante la prueba escribe tu ID y NIP cada vez. Después de tu activación podrás recordar la sesión.</p>
-<label>ID docente<input id="staffCode" inputmode="numeric" maxlength="6" autocomplete="username" placeholder="700001"></label>
-<label>NIP<input id="activationCode" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="0000"></label>
-<label style="display:flex;align-items:center;gap:9px;margin:10px 0 14px;font-weight:700"><input id="rememberSession" type="checkbox" checked style="width:18px;height:18px;margin:0"> Recordar mi sesión en este dispositivo</label>
-<button id="activateBtn" class="primary full">INGRESAR Y ACTIVAR DISPOSITIVO</button>
-<p id="activationStatus"></p>
+<section id="activation" class="card merit-access-shell">
+<div id="browserInstallGate" class="hidden">
+  <div class="access-kicker">MÉRITO GABINO A. PALMA</div>
+  <h2>Instala Mérito Docentes</h2>
+  <p class="muted">Para crear tu acceso y recibir notificaciones, primero instala la aplicación en tu teléfono o tablet.</p>
+  <div id="iosInstallGuide" class="install-guide hidden">
+    <h3>iPhone / iPad</h3>
+    <ol><li>Abre este enlace en <b>Safari</b>.</li><li>Toca <b>Compartir</b>.</li><li>Selecciona <b>Agregar a pantalla de inicio</b>.</li><li>Toca <b>Agregar</b>.</li></ol>
+  </div>
+  <div id="androidInstallGuide" class="install-guide hidden">
+    <h3>Android</h3>
+    <ol><li>Abre este enlace en <b>Chrome</b>.</li><li>Toca el menú <b>⋮</b>.</li><li>Selecciona <b>Instalar aplicación</b> o <b>Agregar a pantalla de inicio</b>.</li><li>Confirma la instalación.</li></ol>
+  </div>
+  <div id="genericInstallGuide" class="install-guide hidden"><p>Abre este enlace desde tu teléfono o tablet y utiliza la opción del navegador para instalar o agregar Mérito a la pantalla de inicio.</p></div>
+  <div class="installed-next-step"><b>¿Ya la instalaste?</b><span>Sal de Safari o Chrome, ve a la pantalla de inicio y busca el icono <b>Mérito Docentes</b>. Ábrelo desde ahí para crear tu acceso o iniciar sesión.</span></div>
+  <p class="install-warning"><b>Importante:</b> no continúes el registro desde el navegador. El alta se realiza dentro de la aplicación instalada.</p>
+</div>
+
+<div id="installedAccessGate" class="hidden">
+  <div class="access-kicker">MÉRITO GABINO A. PALMA</div>
+  <h2>Bienvenido(a) a Mérito Docentes</h2>
+  <p class="muted">Elige una opción para continuar.</p>
+  <div class="access-choice-grid">
+    <button id="showRegisterBtn" class="primary full" type="button">CREAR MI ACCESO</button>
+    <button id="showLoginBtn" class="secondary full" type="button">YA TENGO ID Y PIN</button>
+  </div>
+
+  <div id="selfRegisterPanel" class="access-panel hidden">
+    <h3>Crea tu acceso</h3>
+    <p class="muted">Captura tus datos. Tu ID docente se generará automáticamente.</p>
+    <label>Nombre completo<input id="registerName" autocomplete="name" maxlength="120" placeholder="Nombre y apellidos"></label>
+    <label>Matrícula<input id="registerMatricula" autocomplete="off" maxlength="30" placeholder="Tu matrícula"></label>
+    <label>Crea un PIN de 4 dígitos<input id="registerPin" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"></label>
+    <label>Confirma tu PIN<input id="registerPinConfirm" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"></label>
+    <button id="registerTeacherBtn" class="primary full" type="button">GENERAR MI ID DOCENTE</button>
+    <p id="registerStatus"></p>
+  </div>
+
+  <div id="registrationSuccess" class="access-panel hidden">
+    <div class="registration-check">✓</div>
+    <h3>¡Tu acceso está listo!</h3>
+    <p>Tu ID docente es:</p>
+    <div id="generatedStaffCode" class="generated-staff-code">—</div>
+    <p class="muted">Guarda este número. Tu PIN es el que acabas de crear y podrás usar ambos si cambias de dispositivo.</p>
+    <button id="finishRegistrationBtn" class="primary full" type="button">ENTRAR A MÉRITO</button>
+  </div>
+
+  <div id="existingLoginPanel" class="access-panel hidden">
+    <h3>Iniciar sesión</h3>
+    <p class="muted">Usa tu ID docente y tu PIN vigente.</p>
+    <label>ID docente<input id="staffCode" inputmode="numeric" maxlength="6" autocomplete="username" placeholder="700001"></label>
+    <label>PIN<input id="activationCode" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="0000"></label>
+    <label class="remember-row"><input id="rememberSession" type="checkbox" checked> Recordar mi sesión en este dispositivo</label>
+    <button id="activateBtn" class="primary full">INGRESAR</button>
+    <p id="activationStatus"></p>
+  </div>
+</div>
 </section>
 
 <section id="capture" class="hidden"><div id="monthCloseNotice" class="card hidden" style="text-align:center;padding:18px 20px;border:2px solid #c99a31;background:linear-gradient(135deg,#fff3bd,#fffaf0);color:#071a36"><div style="font-size:1.8rem">⏳</div><h2 style="margin:4px 0 6px">Cierre de mes en proceso</h2><p style="margin:0;font-weight:800">Hoy no se aceptan puntos porque estamos contabilizando y revisando el cierre del mes.</p><p class="muted" style="margin:8px 0 0">Tu acceso sigue activo. Puedes consultar el ranking y volver a participar cuando inicie el nuevo periodo.</p></div><div id="accessPendingCard" class="card hidden" style="text-align:center;padding:22px"><div style="font-size:2rem">🔒</div><h2 id="accessPendingTitle">Acceso pendiente</h2><p id="accessPendingText"></p><p class="muted">Tu ID se conserva. Cuando confirmes tu participación con el Profr. Jaime, podrás seguir usando este mismo acceso.</p></div><div id="captureWorkspace">
@@ -210,4 +259,4 @@
  setTimeout(recovery,12100);
 })();
 </script>
-<script defer src="app.js?v=121" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=122" onerror="meritScriptLoadFailed()"></script></body></html>

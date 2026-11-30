@@ -305,3 +305,8 @@ dialog::backdrop{background:rgba(4,15,31,.72)}
 .formation-quick-btn.locked{opacity:.48;filter:grayscale(.35);cursor:not-allowed}
 .formation-quick-btn.locked strong{opacity:.7}
 @media(max-width:520px){.formation-quick-title{flex-direction:column;gap:4px}.formation-time{white-space:normal}}
+
+/* High-contrast training banner */
+#quickModeBanner.preview{background:#fff4d6!important;color:#24334a!important;padding:12px 14px!important;border:1px solid #b38a35!important;gap:5px!important;align-items:flex-start!important;flex-direction:column!important}
+#quickModeBanner.preview b{color:#624000!important;font-size:.85rem!important;white-space:normal!important}
+#quickModeBanner.preview span{color:#24334a!important;font-size:.85rem!important;line-height:1.4!important;opacity:1!important}

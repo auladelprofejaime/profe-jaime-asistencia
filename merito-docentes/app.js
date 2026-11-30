@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='124';
+const MERIT_APP_VERSION='125';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -226,6 +226,7 @@ async function checkDevice(){
    return showActivation(invite);
   }
   staff=d.staff;accessState=d.access||null;cacheSession(!!d.must_change_pin);
+  logMeritAccess('app_open',staff?.staff_code||'');
   if(needsProfileSetup()){
     $('#activation').classList.add('hidden');
     $('#capture').classList.add('hidden');
@@ -270,6 +271,26 @@ function meritInstallPlatform(){
  if(/Android/i.test(ua))return 'android';
  return 'other';
 }
+function meritVisitorId(){
+ let id=localStorage.getItem('meritVisitorIdV1')||'';
+ if(!id){id=(crypto?.randomUUID?.()||('visitor-'+Date.now()+'-'+Math.random().toString(16).slice(2)));localStorage.setItem('meritVisitorIdV1',id)}
+ return id;
+}
+async function logMeritAccess(eventType,staffCode=''){
+ try{
+  if(!navigator.onLine)return;
+  const key='meritAccessLogged:'+eventType+':'+(staffCode||'anon');
+  if(sessionStorage.getItem(key)==='1')return;
+  const d=await rpc('merit_log_access_event',{
+   p_visitor_id:meritVisitorId(),
+   p_event_type:eventType,
+   p_platform:meritInstallPlatform(),
+   p_installed:isInstalledMeritApp(),
+   p_staff_code:/^\d{6}$/.test(String(staffCode||''))?String(staffCode):null
+  });
+  if(d?.ok)sessionStorage.setItem(key,'1');
+ }catch(_){}
+}
 function configureAccessLanding(){
  const installed=isInstalledMeritApp();
  $('#browserInstallGate')?.classList.toggle('hidden',installed);
@@ -288,6 +309,7 @@ function showActivation(invite=false){
  window.__meritStartupComplete=true;document.getElementById('meritBootRecovery')?.remove();
  $('#activation').classList.remove('hidden');$('#capture').classList.add('hidden');updateOfflineUI();
  configureAccessLanding();
+ logMeritAccess(isInstalledMeritApp()?'app_open':'link_open');
  const st=$('#activationStatus');
  if(invite&&st)st.innerHTML='<span class="error">Este acceso ya no está disponible. Si ya tienes otro ID y PIN, inicia sesión con ellos.</span>';
 }
@@ -979,6 +1001,7 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
   }
   token=d.installation_token;staff=d.staff;accessState=null;rememberSession=true;
   saveSessionToken(token);cacheSession(false);
+  logMeritAccess('registered',staff?.staff_code||d.staff_code||'');
   $('#generatedStaffCode').textContent=d.staff_code||staff?.staff_code||'—';
   $('#selfRegisterPanel').classList.add('hidden');
   $('#existingLoginPanel').classList.add('hidden');
@@ -1008,6 +1031,7 @@ $('#activateBtn').onclick=async()=>{
    throw new Error(msgs[d?.reason]||'No se pudo ingresar.');
   }
   token=d.installation_token;staff=d.staff;accessState=d.access||null;
+  logMeritAccess('login',staff?.staff_code||staffCode);
   // Cada inicio con ID/NIP sustituye por completo cualquier docente anterior.
   localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(STAFF_CACHE_KEY);sessionStorage.removeItem(STAFF_CACHE_KEY);

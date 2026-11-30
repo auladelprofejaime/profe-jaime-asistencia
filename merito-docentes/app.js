@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='128';
+const MERIT_APP_VERSION='129';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -1057,7 +1057,9 @@ function refreshRegistrationRoleUI(){
 registerFunctionEl?.addEventListener('change',refreshRegistrationRoleUI);
 registerSubjectEl?.addEventListener('change',()=>$('#registerSubjectOtherWrap')?.classList.toggle('hidden',registerSubjectEl.value!=='otra'));
 
+let selfRegistrationBusy=false;
 $('#registerTeacherBtn')?.addEventListener('click',async()=>{
+ if(selfRegistrationBusy)return;
  const name=$('#registerName')?.value.trim()||'';
  const staffFunction=$('#registerFunction')?.value||'';
  const selectedSubject=$('#registerSubject')?.value||'';
@@ -1073,9 +1075,12 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
  if(staffFunction==='docente'&&!subject)return st.innerHTML='<span class="error">Selecciona o escribe tu asignatura.</span>';
  if(!/^\d{4}$/.test(pin))return st.innerHTML='<span class="error">Tu PIN debe tener 4 dígitos.</span>';
  if(pin!==confirmPin)return st.innerHTML='<span class="error">Los PIN no coinciden.</span>';
- btn.disabled=true;btn.textContent='CREANDO ACCESO…';
+ selfRegistrationBusy=true;btn.disabled=true;btn.textContent='CREANDO ACCESO…';
+ const registrationKeyName='meritSelfRegistrationKeyV1';
+ let registrationKey=sessionStorage.getItem(registrationKeyName)||'';
+ if(!registrationKey){registrationKey=crypto?.randomUUID?.()||('00000000-0000-4000-8000-'+Date.now().toString().padStart(12,'0').slice(-12));sessionStorage.setItem(registrationKeyName,registrationKey)}
  try{
-  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_pin:pin,p_staff_function:staffFunction,p_subject_area:subject||null});
+  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_pin:pin,p_staff_function:staffFunction,p_subject_area:subject||null,p_registration_key:registrationKey});
   if(!d?.ok){
    const msgs={invalid_name:'Revisa tu nombre.',invalid_pin:'El PIN debe tener 4 dígitos.',invalid_staff_function:'Selecciona una función válida.',subject_required:'Selecciona o escribe tu asignatura.'};
    throw new Error(msgs[d?.reason]||'No se pudo crear el acceso.');
@@ -1085,6 +1090,7 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
   saveSessionToken(token);cacheSession(false);
   logMeritAccess('registered',staff?.staff_code||d.staff_code||'');
   $('#generatedStaffCode').textContent=d.staff_code||staff?.staff_code||'—';
+  sessionStorage.removeItem(registrationKeyName);
   $('#selfRegisterPanel').classList.add('hidden');
   $('#existingLoginPanel').classList.add('hidden');
   $('#registrationSuccess').classList.remove('hidden');
@@ -1094,7 +1100,7 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
   if($('#registerSubjectOther'))$('#registerSubjectOther').value='';
   refreshRegistrationRoleUI();
  }catch(e){st.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>'}
- finally{btn.disabled=false;btn.textContent='GENERAR MI ID DOCENTE'}
+ finally{selfRegistrationBusy=false;btn.disabled=false;btn.textContent='GENERAR MI ACCESO'}
 });
 $('#finishRegistrationBtn')?.addEventListener('click',async()=>{
  $('#activation').classList.add('hidden');

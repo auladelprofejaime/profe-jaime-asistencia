@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='120';
+const MERIT_APP_VERSION='121';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -678,7 +678,7 @@ function showCapture(){
    pending?.classList.add('hidden');workspace?.classList.remove('hidden');
    $('#staffName').textContent=staff?.display_name||('ID '+(staff?.staff_code||''));
    $('#staffRole').textContent=mode==='trial'?'Acceso de prueba · Consejo Técnico':(staff?.subject_area||roleLabel(staff?.role_type));$('#staffIdVisible').textContent='ID: '+(staff?.staff_code||'—');
-   setupNewMeritMode();restoreMeritUpdateDraft();checkSystemReady();updateOfflineUI();refreshTieVotes();loadMonthlyBenefit().finally(()=>maybeShowWelcome());loadTeacherRanking();loadTeacherNotice();setTimeout(ensureNotificationGate,120);
+   setupNewMeritMode();restoreMeritUpdateDraft();checkSystemReady();updateOfflineUI();refreshTieVotes();loadMonthlyBenefit().finally(()=>maybeShowWelcome());loadTeacherRanking();loadTeacherNotice();setTimeout(ensureNotificationGate,121);
  }
 }
 
@@ -1171,7 +1171,7 @@ $('#saveNewPin').onclick=async()=>{
   setTimeout(()=>{
     $('#pinDialog').close();
     showCapture();
-    setTimeout(ensureNotificationGate,120);
+    setTimeout(ensureNotificationGate,121);
     syncPending();
   },450);
  }catch(e){st.innerHTML=`<span class="error">${e.message||e}</span>`}
@@ -1300,7 +1300,7 @@ function showMeritUpdateWelcome(){
   if(localStorage.getItem(key)==='1')return;
   const wrap=document.createElement('div');
   wrap.className='merit-welcome-overlay';
-  wrap.innerHTML='<div class="merit-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="meritWelcomeTitle"><div class="merit-welcome-kicker">MÉRITO GABINO A. PALMA</div><h2 id="meritWelcomeTitle">¡Bienvenidos a la nueva actualización!</h2><p>Hoy estamos en <b>modo capacitación</b>. Puedes explorar la nueva modalidad, sumar y restar puntos libremente; <b>ningún movimiento de hoy afectará el ranking</b>.</p><p class="merit-welcome-start">Mañana, 1 de diciembre, a partir de las <b>7:30 a. m.</b> inicia oficialmente el nuevo periodo.</p><button type="button" class="merit-welcome-ok">Entendido</button></div>';
+  wrap.innerHTML='<div class="merit-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="meritWelcomeTitle"><div class="merit-welcome-kicker">MÉRITO GABINO A. PALMA</div><h2 id="meritWelcomeTitle">¡Bienvenidos a la nueva actualización!</h2><p>Hoy estamos en <b>modo capacitación</b>. Puedes explorar la nueva modalidad, sumar y restar puntos libremente; <b>ningún movimiento de hoy afectará el ranking</b>.</p><p class="merit-welcome-start">Mañana, 1 de diciembre, a partir de las <b>6:30 a. m.</b> inicia oficialmente el nuevo periodo.</p><button type="button" class="merit-welcome-ok">Entendido</button></div>';
   const close=()=>{localStorage.setItem(key,'1');wrap.remove()};
   wrap.querySelector('.merit-welcome-ok').addEventListener('click',close);
   document.body.appendChild(wrap);

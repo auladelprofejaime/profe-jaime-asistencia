@@ -37,7 +37,7 @@ function renderQuick(){
  const box=$('#com3aQuick'),custom=$('#com3aCustomWrap'); if(!box)return;
  const arr=quick[selectedType]||[];
  box.innerHTML=arr.map((x,i)=>'<button type="button" class="com3a-chip '+(selectedDetail===x?'active':'')+'" data-detail="'+i+'">'+esc(x)+'</button>').join('');
- custom.hidden=selectedType!=='otra';
+ custom.hidden=!selectedType;
  if(selectedType==='retardo'||selectedType==='falta'||selectedType==='celular'){
    selectedDetail=arr[0]||'';
    message=fixed(selectedType,selectedDetail); $('#com3aPreview').value=message; status('Mensaje listo.');
@@ -46,15 +46,17 @@ function renderQuick(){
 }
 function updateActions(){
  const s=student(),ready=!!(s&&selectedType&&(selectedDetail||selectedType==='otra')&&message.trim());
- $('#com3aGemini').disabled=busy||!s||!selectedType||(!selectedDetail&&selectedType!=='otra');
+ const typed=$('#com3aCustom')?.value.trim()||'';
+ $('#com3aGemini').disabled=busy||!s||!selectedType||(!selectedDetail&&!typed);
  $('#com3aGmail').disabled=!ready||!s?.institutional_email;
  const email=$('#com3aEmail');if(email)email.textContent=s?.institutional_email||'Sin correo institucional registrado';
 }
 async function generate(){
  const s=student();if(!s||!selectedType)return;
- if(selectedType==='otra')selectedDetail=$('#com3aCustom').value.trim();
+ const typed=$('#com3aCustom').value.trim();
+ if(typed)selectedDetail=typed;
  if(!selectedDetail)return status('Selecciona una frase o escribe brevemente qué ocurrió.');
- if(['retardo','falta','celular'].includes(selectedType)){message=fixed(selectedType,selectedDetail);$('#com3aPreview').value=message;status('Mensaje listo.');updateActions();return}
+ if(['retardo','falta','celular'].includes(selectedType) && !typed){message=fixed(selectedType,selectedDetail);$('#com3aPreview').value=message;status('Mensaje listo.');updateActions();return}
  busy=true;updateActions();status('Redactando…');
  try{
    const token=await window.ProfeSupabase?.token();if(!token)throw Error('Inicia sesión de profesor.');
@@ -108,7 +110,7 @@ function build(){
   <h3>1. ¿Qué ocurrió?</h3>
   <div class="com3a-types">${types.map(([v,l])=>'<button type="button" class="com3a-type" data-com3a-type="'+v+'">'+esc(l)+'</button>').join('')}</div>
   <div id="com3aQuick" class="com3a-quick" style="margin-top:14px"></div>
-  <label id="com3aCustomWrap" hidden style="margin-top:14px">Describe brevemente qué ocurrió<textarea id="com3aCustom" rows="3" maxlength="700" placeholder="Escribe sólo los hechos. Gemini acomodará la redacción."></textarea></label>
+  <label id="com3aCustomWrap" hidden style="margin-top:14px">Detalle de lo ocurrido <span style="font-weight:400">(opcional si ya seleccionaste una frase)</span><textarea id="com3aCustom" rows="3" maxlength="700" placeholder="Escribe aquí los hechos tal como ocurrieron. Si escribes algo, Gemini usará este texto como base principal."></textarea></label>
   <div style="margin-top:14px"><button id="com3aGemini" type="button" class="primary" disabled>Preparar mensaje</button></div>
  </div>
  <div class="card">
@@ -121,7 +123,7 @@ function build(){
  </div>`;
  root.querySelectorAll('[data-com3a-type]').forEach(b=>b.addEventListener('click',()=>selectType(b.dataset.com3aType,b)));
  $('#com3aQuick').addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(!b)return;selectedDetail=(quick[selectedType]||[])[Number(b.dataset.detail)]||'';message='';$('#com3aPreview').value='';renderQuick();if(['retardo','falta','celular'].includes(selectedType))generate();});
- $('#com3aCustom').addEventListener('input',()=>{selectedDetail=$('#com3aCustom').value.trim();resetMessage()});
+ $('#com3aCustom').addEventListener('input',()=>{message='';$('#com3aPreview').value='';status('');updateActions()});
  $('#com3aPreview').addEventListener('input',()=>{message=clean($('#com3aPreview').value);updateActions()});
  $('#com3aStudent').addEventListener('change',()=>{resetMessage();updateActions()});
  $('#com3aGemini').addEventListener('click',generate);

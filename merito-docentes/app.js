@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='122';
+const MERIT_APP_VERSION='123';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -961,7 +961,6 @@ $('#showLoginBtn')?.addEventListener('click',()=>{
 });
 $('#registerTeacherBtn')?.addEventListener('click',async()=>{
  const name=$('#registerName')?.value.trim()||'';
- const matricula=$('#registerMatricula')?.value.trim()||'';
  const pin=$('#registerPin')?.value.trim()||'';
  const confirmPin=$('#registerPinConfirm')?.value.trim()||'';
  const st=$('#registerStatus'),btn=$('#registerTeacherBtn');
@@ -969,14 +968,13 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
  if(!isInstalledMeritApp())return configureAccessLanding();
  if(!navigator.onLine)return st.innerHTML='<span class="error">Necesitas internet para crear tu acceso.</span>';
  if(name.length<3)return st.innerHTML='<span class="error">Escribe tu nombre completo.</span>';
- if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9._-]{3,30}$/.test(matricula.replace(/\s+/g,'')))return st.innerHTML='<span class="error">Revisa tu matrícula.</span>';
  if(!/^\d{4}$/.test(pin))return st.innerHTML='<span class="error">Tu PIN debe tener 4 dígitos.</span>';
  if(pin!==confirmPin)return st.innerHTML='<span class="error">Los PIN no coinciden.</span>';
  btn.disabled=true;btn.textContent='CREANDO ACCESO…';
  try{
-  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_matricula:matricula,p_pin:pin});
+  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_pin:pin});
   if(!d?.ok){
-   const msgs={matricula_exists:'Esta matrícula ya cuenta con un acceso. Usa “Ya tengo ID y PIN”.',invalid_name:'Revisa tu nombre.',invalid_matricula:'Revisa tu matrícula.',invalid_pin:'El PIN debe tener 4 dígitos.'};
+   const msgs={invalid_name:'Revisa tu nombre.',invalid_pin:'El PIN debe tener 4 dígitos.'};
    throw new Error(msgs[d?.reason]||'No se pudo crear el acceso.');
   }
   token=d.installation_token;staff=d.staff;accessState=null;rememberSession=true;

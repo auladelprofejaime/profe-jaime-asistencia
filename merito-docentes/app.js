@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='121';
+const MERIT_APP_VERSION='122';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -261,11 +261,35 @@ async function loadTeacherNotice(){
 }
 
 function mustCompleteFormalSetup(){return !!(needsProfileSetup() || (cachedMustChange() && !(staff?.is_placeholder && !staff?.confirmed)))}
+function isInstalledMeritApp(){
+ return window.matchMedia?.('(display-mode: standalone)')?.matches===true || window.navigator.standalone===true;
+}
+function meritInstallPlatform(){
+ const ua=navigator.userAgent||'';
+ if(/iPad|iPhone|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return 'ios';
+ if(/Android/i.test(ua))return 'android';
+ return 'other';
+}
+function configureAccessLanding(){
+ const installed=isInstalledMeritApp();
+ $('#browserInstallGate')?.classList.toggle('hidden',installed);
+ $('#installedAccessGate')?.classList.toggle('hidden',!installed);
+ if(!installed){
+  const p=meritInstallPlatform();
+  $('#iosInstallGuide')?.classList.toggle('hidden',p!=='ios');
+  $('#androidInstallGuide')?.classList.toggle('hidden',p!=='android');
+  $('#genericInstallGuide')?.classList.toggle('hidden',p!=='other');
+  return;
+ }
+ const reg=$('#selfRegisterPanel'),login=$('#existingLoginPanel'),success=$('#registrationSuccess');
+ if(reg&&login&&success&&reg.classList.contains('hidden')&&login.classList.contains('hidden')&&success.classList.contains('hidden'))reg.classList.remove('hidden');
+}
 function showActivation(invite=false){
  window.__meritStartupComplete=true;document.getElementById('meritBootRecovery')?.remove();
  $('#activation').classList.remove('hidden');$('#capture').classList.add('hidden');updateOfflineUI();
+ configureAccessLanding();
  const st=$('#activationStatus');
- if(invite&&st)st.innerHTML='<div style="margin-top:14px;padding:18px;border:2px solid #c9962d;border-radius:18px;background:linear-gradient(135deg,#fff7d8,#fffdf5);color:#071a36;text-align:center;box-shadow:0 8px 22px rgba(7,26,54,.12)"><div style="font-size:2.2rem">🏆✨</div><div style="font-size:1.12rem;font-weight:900;margin:5px 0">¿Quieres participar en Mérito Gabino A. Palma?</div><div style="line-height:1.45">¡Nos dará mucho gusto contar contigo! Acércate o escríbele al <b>Profr. Jaime</b> para que te dé acceso.</div></div>';
+ if(invite&&st)st.innerHTML='<span class="error">Este acceso ya no está disponible. Si ya tienes otro ID y PIN, inicia sesión con ellos.</span>';
 }
 const ISABEL_UNLIMITED_ID='b9fa8d3c-2e56-4dbe-b77f-8eb0483b4acb';
 
@@ -923,6 +947,54 @@ function openPinDialog(needsProfile,currentPin=''){
  $('#newPin').value='';$('#newPinConfirm').value='';$('#pinChangeStatus').textContent='';
  if(!dlg.open)dlg.showModal();
 }
+
+
+$('#showRegisterBtn')?.addEventListener('click',()=>{
+ $('#selfRegisterPanel')?.classList.remove('hidden');
+ $('#existingLoginPanel')?.classList.add('hidden');
+ $('#registrationSuccess')?.classList.add('hidden');
+});
+$('#showLoginBtn')?.addEventListener('click',()=>{
+ $('#existingLoginPanel')?.classList.remove('hidden');
+ $('#selfRegisterPanel')?.classList.add('hidden');
+ $('#registrationSuccess')?.classList.add('hidden');
+});
+$('#registerTeacherBtn')?.addEventListener('click',async()=>{
+ const name=$('#registerName')?.value.trim()||'';
+ const matricula=$('#registerMatricula')?.value.trim()||'';
+ const pin=$('#registerPin')?.value.trim()||'';
+ const confirmPin=$('#registerPinConfirm')?.value.trim()||'';
+ const st=$('#registerStatus'),btn=$('#registerTeacherBtn');
+ if(st)st.textContent='';
+ if(!isInstalledMeritApp())return configureAccessLanding();
+ if(!navigator.onLine)return st.innerHTML='<span class="error">Necesitas internet para crear tu acceso.</span>';
+ if(name.length<3)return st.innerHTML='<span class="error">Escribe tu nombre completo.</span>';
+ if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9._-]{3,30}$/.test(matricula.replace(/\s+/g,'')))return st.innerHTML='<span class="error">Revisa tu matrícula.</span>';
+ if(!/^\d{4}$/.test(pin))return st.innerHTML='<span class="error">Tu PIN debe tener 4 dígitos.</span>';
+ if(pin!==confirmPin)return st.innerHTML='<span class="error">Los PIN no coinciden.</span>';
+ btn.disabled=true;btn.textContent='CREANDO ACCESO…';
+ try{
+  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_matricula:matricula,p_pin:pin});
+  if(!d?.ok){
+   const msgs={matricula_exists:'Esta matrícula ya cuenta con un acceso. Usa “Ya tengo ID y PIN”.',invalid_name:'Revisa tu nombre.',invalid_matricula:'Revisa tu matrícula.',invalid_pin:'El PIN debe tener 4 dígitos.'};
+   throw new Error(msgs[d?.reason]||'No se pudo crear el acceso.');
+  }
+  token=d.installation_token;staff=d.staff;accessState=null;rememberSession=true;
+  saveSessionToken(token);cacheSession(false);
+  $('#generatedStaffCode').textContent=d.staff_code||staff?.staff_code||'—';
+  $('#selfRegisterPanel').classList.add('hidden');
+  $('#existingLoginPanel').classList.add('hidden');
+  $('#registrationSuccess').classList.remove('hidden');
+  $('#registerPin').value='';$('#registerPinConfirm').value='';
+ }catch(e){st.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>'}
+ finally{btn.disabled=false;btn.textContent='GENERAR MI ID DOCENTE'}
+});
+$('#finishRegistrationBtn')?.addEventListener('click',()=>{
+ $('#activation').classList.add('hidden');
+ showCapture();
+ setTimeout(ensureNotificationGate,180);
+ syncPending();
+});
 
 $('#activateBtn').onclick=async()=>{
  const staffCode=$('#staffCode').value.trim(),pin=$('#activationCode').value.trim(),st=$('#activationStatus');

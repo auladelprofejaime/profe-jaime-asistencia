@@ -269,6 +269,7 @@ function showActivation(invite=false){
 }
 const ISABEL_UNLIMITED_ID='b9fa8d3c-2e56-4dbe-b77f-8eb0483b4acb';
 
+const MERIT_NEW_MODE_VISIBLE='2026-11-30';
 const MERIT_NEW_MODE_LAUNCH='2026-12-01';
 const JAIME_PREVIEW_ID='66f7e427-8034-4177-987a-f96575820d4b';
 const MERIT_ACTIONS={
@@ -387,8 +388,8 @@ function meritIsJaimePreview(){
  const id=String(staff?.id||''),code=String(staff?.staff_code||''),name=String(staff?.display_name||'').toLowerCase();
  return id===JAIME_PREVIEW_ID||code==='700001'||name.includes('jaime armando perez')||name.includes('jaime armando pérez');
 }
-function meritNewModeEnabled(){return meritIsJaimePreview()||meritMexicoDate()>=MERIT_NEW_MODE_LAUNCH}
-function meritNewModePreview(){return meritIsJaimePreview()&&meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
+function meritNewModeEnabled(){return meritIsJaimePreview()||meritMexicoDate()>=MERIT_NEW_MODE_VISIBLE}
+function meritNewModePreview(){return meritMexicoDate()<MERIT_NEW_MODE_LAUNCH}
 const MERIT_FORMATION_QUICK={
  start:[
   {label:'Formación puntual al inicio de clases.',value:5,category:'punctuality',categoryLabel:'Puntualidad'},

@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='126';
+const MERIT_APP_VERSION='127';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -141,6 +141,7 @@ function friendlyReason(d){
   invalid_capture_time:'El registro pendiente es demasiado antiguo para sincronizarse automáticamente.',
   duplicate_event_conflict:'No fue posible validar el identificador del registro.',
   invalid_special_points:'Los puntos libres deben ser un número entero entre −50 y +50, distinto de cero.',
+  special_points_not_allowed:'Esta cuenta no tiene habilitado el modo especial de puntos.',
   benefit_required:'Antes de registrar puntos o reconocimientos, debes registrar tu beneficio del mes.'
  };
  return map[d?.reason]||d?.reason||'No se pudo guardar.';
@@ -733,13 +734,17 @@ $('#specialConfirmSave')?.addEventListener('click',async()=>{
  try{
   const state=await rpc('merit_special_points_state',{p_token:token});
   if(!state?.ok||!state.enabled)throw new Error('El modo especial ya no está habilitado para esta cuenta.');
-  const d=await rpc('merit_register_movement',{p_token:token,p_group_code:group,p_points:payload.points,p_reason:payload.reason,p_criteria:[],p_client_event_id:eventId(),p_captured_at:new Date().toISOString()});
+  const d=await rpc('merit_register_special_movement',{p_token:token,p_group_code:group,p_points:payload.points,p_reason:payload.reason});
   if(!d?.ok)throw new Error(friendlyReason(d));
+  const wasTraining=!!d.training;
   try{dlg.close()}catch(_){dlg.removeAttribute('open')}
+  $('#specialConfirmError').textContent='';
   $('#specialPointsAmount').value='';$('#specialPointsReason').value='';pendingSpecialMovement=null;
-  specialStatus('Movimiento registrado: '+(payload.points>0?'+'+payload.points:payload.points)+' puntos al grupo '+group+'.');
-  loadTeacherRanking().catch(()=>{});
- }catch(e){specialStatus(e.message||String(e),true)}
+  specialStatus(wasTraining?'Prueba registrada correctamente. No afectó el ranking.':'Movimiento registrado: '+(payload.points>0?'+'+payload.points:payload.points)+' puntos al grupo '+group+'.');
+  if(!wasTraining)loadTeacherRanking().catch(()=>{});
+ }catch(e){
+  const msg=e.message||String(e);const err=$('#specialConfirmError');if(err)err.textContent=msg;specialStatus(msg,true)
+ }
  finally{btn.disabled=false;btn.textContent='CONFIRMAR Y REGISTRAR'}
 });
 

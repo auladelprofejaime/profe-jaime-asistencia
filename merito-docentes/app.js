@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='129';
+const MERIT_APP_VERSION='130';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -1052,18 +1052,16 @@ function refreshRegistrationRoleUI(){
  const isTeacher=fn==='docente',isSpecial=['orientacion','prefectura','subdireccion','udei','trabajo_social'].includes(fn);
  $('#registerSubjectWrap')?.classList.toggle('hidden',!isTeacher);
  $('#registerSpecialInfo')?.classList.toggle('hidden',!isSpecial);
- if(!isTeacher){if(registerSubjectEl)registerSubjectEl.value='';if($('#registerSubjectOther'))$('#registerSubjectOther').value='';$('#registerSubjectOtherWrap')?.classList.add('hidden')}
+ if(!isTeacher&&registerSubjectEl)registerSubjectEl.value='';
 }
 registerFunctionEl?.addEventListener('change',refreshRegistrationRoleUI);
-registerSubjectEl?.addEventListener('change',()=>$('#registerSubjectOtherWrap')?.classList.toggle('hidden',registerSubjectEl.value!=='otra'));
 
 let selfRegistrationBusy=false;
 $('#registerTeacherBtn')?.addEventListener('click',async()=>{
  if(selfRegistrationBusy)return;
  const name=$('#registerName')?.value.trim()||'';
  const staffFunction=$('#registerFunction')?.value||'';
- const selectedSubject=$('#registerSubject')?.value||'';
- const subject=staffFunction==='docente'?(selectedSubject==='otra'?($('#registerSubjectOther')?.value.trim()||''):selectedSubject):'';
+ const subject=staffFunction==='docente'?($('#registerSubject')?.value.trim()||''):'';
  const pin=$('#registerPin')?.value.trim()||'';
  const confirmPin=$('#registerPinConfirm')?.value.trim()||'';
  const st=$('#registerStatus'),btn=$('#registerTeacherBtn');
@@ -1097,7 +1095,6 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
   $('#registerPin').value='';$('#registerPinConfirm').value='';
   if($('#registerFunction'))$('#registerFunction').value='';
   if($('#registerSubject'))$('#registerSubject').value='';
-  if($('#registerSubjectOther'))$('#registerSubjectOther').value='';
   refreshRegistrationRoleUI();
  }catch(e){st.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>'}
  finally{selfRegistrationBusy=false;btn.disabled=false;btn.textContent='GENERAR MI ACCESO'}

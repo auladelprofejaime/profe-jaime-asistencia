@@ -15,12 +15,12 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='125';
+const MERIT_APP_VERSION='126';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
   !!$('#reason')?.value.trim()||!!$('#activationCode')?.value||!!$('#staffCode')?.value||
-  Array.from(document.querySelectorAll('#pointButtons button.active')).some(b=>b.dataset.points!=='')||!!$('#unlimitedMeritAmount')?.value.trim()||!!$('#criteria input:checked');
+  Array.from(document.querySelectorAll('#pointButtons button.active')).some(b=>b.dataset.points!=='')||!!$('#specialPointsAmount')?.value.trim()||!!$('#specialPointsReason')?.value.trim()||!!$('#criteria input:checked');
 }
 function applyMeritUpdate(fromReview=false){
  if(!meritUpdatePending||meritUpdateReloading||!navigator.onLine||document.visibilityState==='hidden'||(!fromReview&&meritCaptureInProgress()))return false;
@@ -74,6 +74,7 @@ const sessionToken=sessionStorage.getItem(TOKEN_KEY)||'';
 let token=rememberedToken||sessionToken||'';
 let rememberSession=!!rememberedToken;
 let staff=null,accessState=null,grade=null,group=null,points=null,syncing=false;
+let specialPointsAccess={enabled:false,mode:'normal',min_points:-50,max_points:50};
 function needsProfileSetup(){return !!(staff?.is_placeholder && staff?.confirmed===true && accessState?.formal_activation_pending!==true)}
 
 function sessionStore(){return rememberSession?localStorage:sessionStorage}
@@ -139,6 +140,7 @@ function friendlyReason(d){
   trial_day_only:'Los folios de prueba no confirmados solo pueden registrar durante el Consejo Técnico del 25 de septiembre.',
   invalid_capture_time:'El registro pendiente es demasiado antiguo para sincronizarse automáticamente.',
   duplicate_event_conflict:'No fue posible validar el identificador del registro.',
+  invalid_special_points:'Los puntos libres deben ser un número entero entre −50 y +50, distinto de cero.',
   benefit_required:'Antes de registrar puntos o reconocimientos, debes registrar tu beneficio del mes.'
  };
  return map[d?.reason]||d?.reason||'No se pudo guardar.';
@@ -226,6 +228,7 @@ async function checkDevice(){
    return showActivation(invite);
   }
   staff=d.staff;accessState=d.access||null;cacheSession(!!d.must_change_pin);
+  await loadSpecialPointsAccess();
   logMeritAccess('app_open',staff?.staff_code||'');
   if(needsProfileSetup()){
     $('#activation').classList.add('hidden');
@@ -313,8 +316,6 @@ function showActivation(invite=false){
  const st=$('#activationStatus');
  if(invite&&st)st.innerHTML='<span class="error">Este acceso ya no está disponible. Si ya tienes otro ID y PIN, inicia sesión con ellos.</span>';
 }
-const ISABEL_UNLIMITED_ID='b9fa8d3c-2e56-4dbe-b77f-8eb0483b4acb';
-
 const MERIT_NEW_MODE_VISIBLE='2026-11-30';
 const MERIT_NEW_MODE_LAUNCH='2026-12-01';
 const JAIME_PREVIEW_ID='66f7e427-8034-4177-987a-f96575820d4b';
@@ -672,20 +673,79 @@ function setupNewMeritMode(){
 
 function configureMeritPoints(){
  const box=$('#pointButtons');if(!box)return;
- const unlimited=String(staff?.id||'')===ISABEL_UNLIMITED_ID;
- box.querySelectorAll('button[data-points]').forEach(b=>{b.classList.toggle('hidden',unlimited);b.style.setProperty('display',unlimited?'none':'','important');b.disabled=unlimited});
- let panel=$('#unlimitedMeritPoints');
- if(!panel){panel=document.createElement('div');panel.id='unlimitedMeritPoints';panel.innerHTML='<label style="display:block;font-weight:800">Puntos a otorgar o descontar (sin límite)<input id="unlimitedMeritAmount" type="number" step="1" inputmode="numeric" placeholder="Ejemplo: +15 o -20" style="width:100%;margin-top:8px"></label><button type="button" id="unlimitedMeritClear" class="secondary">Sin puntos (solo reconocimiento)</button>';
- box.after(panel);
- $('#unlimitedMeritAmount').addEventListener('input',e=>{const raw=e.target.value.trim(),n=Number(raw);points=raw!==''&&Number.isSafeInteger(n)&&n!==0?n:null;$('#reasonWrap')?.classList.toggle('hidden',points===null)});
- $('#unlimitedMeritClear').addEventListener('click',()=>{$('#unlimitedMeritAmount').value='';points=null;$('#reasonWrap')?.classList.add('hidden')});
- }
- panel.classList.toggle('hidden',!unlimited);
- panel.style.setProperty('display',unlimited?'block':'none','important');
- if(!unlimited){const selected=Array.from(document.querySelectorAll('#pointButtons button.active')).find(b=>!b.disabled);if(selected){points=selected.dataset.points===''?null:Number(selected.dataset.points)}$('#reasonWrap')?.classList.toggle('hidden',points===null)}
+ box.querySelectorAll('button[data-points]').forEach(b=>{b.classList.remove('hidden');b.style.removeProperty('display');b.disabled=false});
+ const legacy=$('#unlimitedMeritPoints');if(legacy)legacy.remove();
 }
+function applySpecialPointsMode(){
+ const enabled=!!specialPointsAccess?.enabled;
+ const exclusive=enabled&&specialPointsAccess?.mode==='exclusive';
+ document.body.classList.toggle('merit-special-exclusive',exclusive);
+ $('#specialPointsCard')?.classList.toggle('hidden',!enabled);
+ for(const id of ['normalPointsCard','normalCriteriaCard','normalReviewCard']){const el=$('#'+id);if(el)el.classList.toggle('hidden',exclusive)}
+ let style=$('#specialPointsIsolationStyle');
+ if(!style){
+  style=document.createElement('style');style.id='specialPointsIsolationStyle';
+  style.textContent='body.merit-special-exclusive #formationQuickCard,body.merit-special-exclusive #newMeritModeCard,body.merit-special-exclusive #normalPointsCard,body.merit-special-exclusive #normalCriteriaCard,body.merit-special-exclusive #normalReviewCard,body.merit-special-exclusive #benefitCard{display:none!important}';
+  document.head.appendChild(style);
+ }
+}
+function maybeShowSpecialPointsNotice(){
+ if(!specialPointsAccess?.enabled||!staff)return;
+ const key='meritSpecialModeNoticeV1:'+(staff.staff_code||staff.id);
+ if(localStorage.getItem(key)==='1')return;
+ const dlg=$('#specialModeDialog'),txt=$('#specialModeDialogText');if(!dlg||!txt)return;
+ txt.innerHTML=specialPointsAccess.mode==='exclusive'
+  ?'Su cuenta tiene habilitado el <b>Modo especial de puntos</b>. Podrá sumar o descontar entre <b>−50 y +50 puntos por movimiento</b>, de acuerdo con lo que observe y considere pertinente. Cada registro deberá incluir un motivo claro.'
+  :'Su cuenta tiene habilitado el <b>Modo especial de puntos</b> para supervisión y pruebas. Podrá sumar o descontar entre <b>−50 y +50 puntos por movimiento</b>. En su cuenta también se conserva la modalidad normal de docente.';
+ try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}
+ $('#specialModeAccept').onclick=()=>{localStorage.setItem(key,'1');try{dlg.close()}catch(_){dlg.removeAttribute('open')}};
+}
+async function loadSpecialPointsAccess(){
+ if(!token||!navigator.onLine){applySpecialPointsMode();return specialPointsAccess}
+ try{
+  const d=await rpc('merit_special_points_state',{p_token:token});
+  if(d?.ok)specialPointsAccess={enabled:!!d.enabled,mode:d.mode||'normal',min_points:Number(d.min_points??-50),max_points:Number(d.max_points??50)};
+ }catch(_){}
+ applySpecialPointsMode();maybeShowSpecialPointsNotice();return specialPointsAccess;
+}
+let pendingSpecialMovement=null;
+function specialStatus(message,isError=false){
+ const el=$('#specialPointsStatus');if(!el)return;
+ el.textContent=message||'';el.classList.toggle('error',!!isError);el.classList.toggle('success',!!message&&!isError);
+}
+$('#specialPointsReviewBtn')?.addEventListener('click',()=>{
+ if(!specialPointsAccess?.enabled){specialStatus('Este acceso no tiene habilitado el modo especial.',true);return}
+ if(!group){specialStatus('Seleccione primero el grado y el grupo.',true);return}
+ const raw=$('#specialPointsAmount')?.value.trim()||'',n=Number(raw),reason=$('#specialPointsReason')?.value.trim()||'';
+ if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(n)||n===0||n<-50||n>50){specialStatus('Escriba un número entero entre −50 y +50, distinto de cero.',true);return}
+ if(!reason){specialStatus('Escriba el motivo del ajuste.',true);return}
+ pendingSpecialMovement={points:n,reason};
+ $('#specialConfirmSummary').innerHTML='<p><b>Grupo:</b> '+escapeHtml(group)+'</p><p><b>Puntos:</b> '+(n>0?'+'+n:n)+'</p><p><b>Motivo:</b> '+escapeHtml(reason)+'</p><p class="muted">El movimiento quedará registrado a nombre de '+escapeHtml(staff?.display_name||('ID '+staff?.staff_code))+'.</p>';
+ const dlg=$('#specialConfirmDialog');try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}
+ specialStatus('');
+});
+$('#specialConfirmCancel')?.addEventListener('click',()=>{pendingSpecialMovement=null;const dlg=$('#specialConfirmDialog');try{dlg.close()}catch(_){dlg.removeAttribute('open')}});
+$('#specialConfirmSave')?.addEventListener('click',async()=>{
+ if(!pendingSpecialMovement)return;
+ const btn=$('#specialConfirmSave'),dlg=$('#specialConfirmDialog');
+ if(!navigator.onLine){specialStatus('Se necesita conexión a internet para registrar puntos libres.',true);try{dlg.close()}catch(_){dlg.removeAttribute('open')}return}
+ const payload=pendingSpecialMovement;btn.disabled=true;btn.textContent='REGISTRANDO…';
+ try{
+  const state=await rpc('merit_special_points_state',{p_token:token});
+  if(!state?.ok||!state.enabled)throw new Error('El modo especial ya no está habilitado para esta cuenta.');
+  const d=await rpc('merit_register_movement',{p_token:token,p_group_code:group,p_points:payload.points,p_reason:payload.reason,p_criteria:[],p_client_event_id:eventId(),p_captured_at:new Date().toISOString()});
+  if(!d?.ok)throw new Error(friendlyReason(d));
+  try{dlg.close()}catch(_){dlg.removeAttribute('open')}
+  $('#specialPointsAmount').value='';$('#specialPointsReason').value='';pendingSpecialMovement=null;
+  specialStatus('Movimiento registrado: '+(payload.points>0?'+'+payload.points:payload.points)+' puntos al grupo '+group+'.');
+  loadTeacherRanking().catch(()=>{});
+ }catch(e){specialStatus(e.message||String(e),true)}
+ finally{btn.disabled=false;btn.textContent='CONFIRMAR Y REGISTRAR'}
+});
+
 function showCapture(){
  configureMeritPoints();
+ applySpecialPointsMode();
  window.__meritStartupComplete=true;document.getElementById('meritBootRecovery')?.remove();
  $('#activation').classList.add('hidden');$('#capture').classList.remove('hidden');
  const pending=$('#accessPendingCard'),workspace=$('#captureWorkspace');
@@ -1131,7 +1191,6 @@ $('#reviewBtn').onclick=async()=>{
  try{
  if(!group){captureNotice('Selecciona un grupo.');return;}
  const cs=selectedCriteria(),reason=$('#reason').value.trim();
- if(String(staff?.id||'')===ISABEL_UNLIMITED_ID){const raw=$('#unlimitedMeritAmount')?.value.trim()||'';if(raw!==''&&(!/^[+-]?[0-9]+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)===0)){captureNotice('Escribe una cantidad entera distinta de cero, positiva o negativa.');return;}points=raw===''?null:Number(raw);}
  if(points!==null&&!reason){captureNotice('Escribe el motivo de los puntos.');return;}
  if(points===null&&!cs.length){captureNotice('Selecciona puntos o al menos un reconocimiento.');return;}
  $('#confirmSummary').innerHTML=`<p><b>Grupo:</b> ${group}</p><p><b>Puntos:</b> ${points===null?'Sin puntos':points>0?'+'+points:points}</p><p role="status">Comprobando tu acceso… Todavía no se han registrado puntos.</p>`;

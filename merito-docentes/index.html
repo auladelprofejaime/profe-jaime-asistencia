@@ -107,10 +107,21 @@
   <p id="tieVoteStatus"></p>
 </div>
 
-<div class="card">
+<div id="groupSelectionCard" class="card">
 <h2>1. Selecciona grado y grupo</h2>
 <div class="pills" id="gradeButtons"><button class="pill" data-grade="1">1.º</button><button class="pill" data-grade="2">2.º</button><button class="pill" data-grade="3">3.º</button></div>
 <div id="groupButtons" class="grid grid6" style="margin-top:12px"></div><p id="selectedGroupConfirm" class="success" style="margin:10px 0 0"></p>
+</div>
+
+<div id="specialPointsCard" class="card hidden" style="border:2px solid #c99a31;background:linear-gradient(135deg,#fff7d8,#fffdf5)">
+ <span class="badge">MODO ESPECIAL</span>
+ <h2 style="margin-bottom:6px">Puntos libres</h2>
+ <p><b>Acceso para Orientación, Prefectura, Subdirección, UDEI y Trabajo Social.</b></p>
+ <p class="muted">Puede sumar o descontar puntos de acuerdo con lo observado durante la jornada y con su criterio institucional. El límite es de −50 a +50 puntos por movimiento y el motivo es obligatorio.</p>
+ <label>Puntos a sumar o descontar<input id="specialPointsAmount" type="number" min="-50" max="50" step="1" inputmode="numeric" placeholder="Ejemplo: -30 o +20"></label>
+ <label style="margin-top:12px">Motivo<textarea id="specialPointsReason" rows="3" maxlength="300" placeholder="Describa brevemente la situación observada"></textarea></label>
+ <button id="specialPointsReviewBtn" class="primary full" type="button" style="margin-top:12px">REVISAR AJUSTE</button>
+ <p id="specialPointsStatus" role="status" aria-live="polite"></p>
 </div>
 
 <div id="formationQuickCard" class="card formation-quick-card hidden">
@@ -143,7 +154,7 @@
  <p class="quick-footnote">Tú seleccionas la acción. La aplicación asigna automáticamente la categoría, el motivo y los puntos.</p>
 </div>
 
-<div class="card">
+<div id="normalPointsCard" class="card">
 <h2>2. Puntaje general</h2>
 <p class="muted">Puedes registrar puntos, reconocimientos o ambos. Si asignas puntos, el motivo es obligatorio.</p>
 <div id="pointButtons" class="points">
@@ -154,7 +165,7 @@
 <label id="reasonWrap" class="hidden" style="margin-top:14px">Motivo<textarea id="reason" rows="3" maxlength="300" placeholder="Describe brevemente el motivo"></textarea></label>
 </div>
 
-<div class="card">
+<div id="normalCriteriaCard" class="card">
 <h2>3. Reconocimientos opcionales</h2>
 <div id="criteria" class="criteria">
 <label class="criterion"><input type="checkbox" value="cleanliness"> Limpieza</label>
@@ -167,7 +178,7 @@
 </div>
 </div>
 
-<div class="card">
+<div id="normalReviewCard" class="card">
 <button id="reviewBtn" class="primary full">REVISAR Y REGISTRAR</button>
 <p id="captureStatus" role="status" aria-live="polite"></p>
 <div id="lastRecord" class="hidden"><hr><b>Último registro realizado en este dispositivo</b><p id="lastRecordText"></p></div><hr><button id="reportMovementErrorBtn" class="secondary full" type="button">REPORTAR ERROR EN UN REGISTRO DE HOY</button><p class="muted">Solo puedes solicitar revisión el mismo día en que hiciste el movimiento.</p><p id="movementReviewQuickStatus"></p>
@@ -209,6 +220,16 @@
 </div></dialog>
 <dialog id="pinDialog"><div class="dialogbody"><h2 id="pinDialogTitle">Completa tu registro</h2><p id="pinDialogText" class="muted">Completa tus datos y cambia tu NIP.</p><div id="profileFields"><label>Nombre<input id="profileFirstName" autocomplete="given-name"></label><label>Primer apellido<input id="profileFirstSurname" autocomplete="family-name"></label><label>Asignatura<input id="profileSubject" autocomplete="organization-title"></label></div><label>NIP actual<input id="currentPin" inputmode="numeric" maxlength="4" placeholder="0000"></label><label>Nuevo NIP<input id="newPin" inputmode="numeric" maxlength="4" placeholder="0000"></label><label>Confirma nuevo NIP<input id="newPinConfirm" inputmode="numeric" maxlength="4" placeholder="0000"></label><button id="saveNewPin" class="primary full">GUARDAR</button><p id="pinChangeStatus"></p></div></dialog>
 <dialog id="confirmDialog"><div class="dialogbody"><h2>Confirmar registro</h2><div id="confirmSummary"></div><div class="actions"><button id="cancelConfirm" class="secondary">Regresar</button><button id="sendConfirm" class="primary">CONFIRMAR Y GUARDAR</button></div></div></dialog>
+<dialog id="specialModeDialog"><div class="dialogbody">
+ <div style="font-size:2rem">⭐</div><h2>Modo especial de puntos habilitado</h2>
+ <p id="specialModeDialogText"></p>
+ <p class="muted">Este permiso es independiente de las cuentas docentes y no modifica las sesiones de los demás usuarios.</p>
+ <button id="specialModeAccept" class="primary full" type="button">ENTENDIDO</button>
+</div></dialog>
+<dialog id="specialConfirmDialog"><div class="dialogbody">
+ <h2>Confirmar ajuste de puntos</h2><div id="specialConfirmSummary"></div>
+ <div class="actions"><button id="specialConfirmCancel" class="secondary" type="button">REGRESAR</button><button id="specialConfirmSave" class="primary" type="button">CONFIRMAR Y REGISTRAR</button></div>
+</div></dialog>
 <dialog id="movementReviewDialog"><div class="dialogbody">
   <h2>Solicitar revisión de movimiento</h2>
   <p class="muted">Selecciona el movimiento de hoy en el que te equivocaste. La solicitud llegará al Comité y no modifica los puntos hasta que sea revisada.</p>
@@ -257,4 +278,4 @@
  setTimeout(recovery,12100);
 })();
 </script>
-<script defer src="app.js?v=125" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=126" onerror="meritScriptLoadFailed()"></script></body></html>

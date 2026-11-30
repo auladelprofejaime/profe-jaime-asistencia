@@ -59,16 +59,57 @@
   <div id="selfRegisterPanel" class="access-panel hidden">
     <h3>Crea tu acceso</h3>
     <p class="muted">Captura tus datos. Tu ID docente se generará automáticamente.</p>
-    <label>Nombre completo<input id="registerName" autocomplete="name" maxlength="120" placeholder="Nombre y apellidos"></label>    <label>Crea un PIN de 4 dígitos<input id="registerPin" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"></label>
+    <label>Nombre completo<input id="registerName" autocomplete="name" maxlength="120" placeholder="Nombre y apellidos"></label>
+    <label>¿Cuál es tu función en la escuela?
+      <select id="registerFunction">
+        <option value="">Selecciona una opción</option>
+        <option value="docente">Docente</option>
+        <option value="orientacion">Orientación</option>
+        <option value="prefectura">Prefectura</option>
+        <option value="subdireccion">Subdirección</option>
+        <option value="udei">UDEI</option>
+        <option value="trabajo_social">Trabajo Social</option>
+      </select>
+    </label>
+    <div id="registerSubjectWrap" class="hidden">
+      <label>Selecciona tu asignatura
+        <select id="registerSubject">
+          <option value="">Selecciona una asignatura</option>
+          <option>Español</option>
+          <option>Matemáticas</option>
+          <option>Inglés</option>
+          <option>Ciencias</option>
+          <option>Biología</option>
+          <option>Física</option>
+          <option>Química</option>
+          <option>Historia</option>
+          <option>Geografía</option>
+          <option>Formación Cívica y Ética</option>
+          <option>Educación Física</option>
+          <option>Artes</option>
+          <option>Tecnología</option>
+          <option>Formación Humana</option>
+          <option value="otra">Otra asignatura</option>
+        </select>
+      </label>
+      <label id="registerSubjectOtherWrap" class="hidden">Escribe tu asignatura
+        <input id="registerSubjectOther" maxlength="80" placeholder="Nombre de la asignatura">
+      </label>
+    </div>
+    <div id="registerSpecialInfo" class="hidden" style="margin:12px 0;padding:12px 14px;border-radius:14px;background:#fff8df;border:1px solid #d6b55a">
+      <b>Acceso institucional especial</b>
+      <p class="muted" style="margin:6px 0 0">Por la función seleccionada, tu cuenta utilizará el Modo especial de puntos. Podrás sumar o descontar hasta 50 puntos por movimiento y cada registro deberá incluir un motivo.</p>
+    </div>
+    <label>Crea un PIN de 4 dígitos<input id="registerPin" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"></label>
     <label>Confirma tu PIN<input id="registerPinConfirm" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"></label>
-    <button id="registerTeacherBtn" class="primary full" type="button">GENERAR MI ID DOCENTE</button>
+    <button id="registerTeacherBtn" class="primary full" type="button">GENERAR MI ACCESO</button>
     <p id="registerStatus"></p>
   </div>
 
   <div id="registrationSuccess" class="access-panel hidden">
     <div class="registration-check">✓</div>
     <h3>¡Tu acceso está listo!</h3>
-    <p>Tu ID docente es:</p>
+    <p>Tu ID de acceso es:</p>
     <div id="generatedStaffCode" class="generated-staff-code">—</div>
     <p class="muted">Guarda este número. Tu PIN es el que acabas de crear y podrás usar ambos si cambias de dispositivo.</p>
     <button id="finishRegistrationBtn" class="primary full" type="button">ENTRAR A MÉRITO</button>
@@ -278,4 +319,4 @@
  setTimeout(recovery,12100);
 })();
 </script>
-<script defer src="app.js?v=127" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=128" onerror="meritScriptLoadFailed()"></script></body></html>

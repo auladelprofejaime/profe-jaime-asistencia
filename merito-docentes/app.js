@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='127';
+const MERIT_APP_VERSION='128';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -1046,8 +1046,22 @@ $('#showLoginBtn')?.addEventListener('click',()=>{
  $('#selfRegisterPanel')?.classList.add('hidden');
  $('#registrationSuccess')?.classList.add('hidden');
 });
+const registerFunctionEl=$('#registerFunction'),registerSubjectEl=$('#registerSubject');
+function refreshRegistrationRoleUI(){
+ const fn=registerFunctionEl?.value||'';
+ const isTeacher=fn==='docente',isSpecial=['orientacion','prefectura','subdireccion','udei','trabajo_social'].includes(fn);
+ $('#registerSubjectWrap')?.classList.toggle('hidden',!isTeacher);
+ $('#registerSpecialInfo')?.classList.toggle('hidden',!isSpecial);
+ if(!isTeacher){if(registerSubjectEl)registerSubjectEl.value='';if($('#registerSubjectOther'))$('#registerSubjectOther').value='';$('#registerSubjectOtherWrap')?.classList.add('hidden')}
+}
+registerFunctionEl?.addEventListener('change',refreshRegistrationRoleUI);
+registerSubjectEl?.addEventListener('change',()=>$('#registerSubjectOtherWrap')?.classList.toggle('hidden',registerSubjectEl.value!=='otra'));
+
 $('#registerTeacherBtn')?.addEventListener('click',async()=>{
  const name=$('#registerName')?.value.trim()||'';
+ const staffFunction=$('#registerFunction')?.value||'';
+ const selectedSubject=$('#registerSubject')?.value||'';
+ const subject=staffFunction==='docente'?(selectedSubject==='otra'?($('#registerSubjectOther')?.value.trim()||''):selectedSubject):'';
  const pin=$('#registerPin')?.value.trim()||'';
  const confirmPin=$('#registerPinConfirm')?.value.trim()||'';
  const st=$('#registerStatus'),btn=$('#registerTeacherBtn');
@@ -1055,16 +1069,19 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
  if(!isInstalledMeritApp())return configureAccessLanding();
  if(!navigator.onLine)return st.innerHTML='<span class="error">Necesitas internet para crear tu acceso.</span>';
  if(name.length<3)return st.innerHTML='<span class="error">Escribe tu nombre completo.</span>';
+ if(!['docente','orientacion','prefectura','subdireccion','udei','trabajo_social'].includes(staffFunction))return st.innerHTML='<span class="error">Selecciona tu función en la escuela.</span>';
+ if(staffFunction==='docente'&&!subject)return st.innerHTML='<span class="error">Selecciona o escribe tu asignatura.</span>';
  if(!/^\d{4}$/.test(pin))return st.innerHTML='<span class="error">Tu PIN debe tener 4 dígitos.</span>';
  if(pin!==confirmPin)return st.innerHTML='<span class="error">Los PIN no coinciden.</span>';
  btn.disabled=true;btn.textContent='CREANDO ACCESO…';
  try{
-  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_pin:pin});
+  const d=await rpc('merit_self_register_teacher',{p_display_name:name,p_pin:pin,p_staff_function:staffFunction,p_subject_area:subject||null});
   if(!d?.ok){
-   const msgs={invalid_name:'Revisa tu nombre.',invalid_pin:'El PIN debe tener 4 dígitos.'};
+   const msgs={invalid_name:'Revisa tu nombre.',invalid_pin:'El PIN debe tener 4 dígitos.',invalid_staff_function:'Selecciona una función válida.',subject_required:'Selecciona o escribe tu asignatura.'};
    throw new Error(msgs[d?.reason]||'No se pudo crear el acceso.');
   }
   token=d.installation_token;staff=d.staff;accessState=null;rememberSession=true;
+  specialPointsAccess=d.special_points?{enabled:true,mode:d.special_mode||'exclusive',min_points:-50,max_points:50}:{enabled:false,mode:'normal',min_points:-50,max_points:50};
   saveSessionToken(token);cacheSession(false);
   logMeritAccess('registered',staff?.staff_code||d.staff_code||'');
   $('#generatedStaffCode').textContent=d.staff_code||staff?.staff_code||'—';
@@ -1072,11 +1089,16 @@ $('#registerTeacherBtn')?.addEventListener('click',async()=>{
   $('#existingLoginPanel').classList.add('hidden');
   $('#registrationSuccess').classList.remove('hidden');
   $('#registerPin').value='';$('#registerPinConfirm').value='';
+  if($('#registerFunction'))$('#registerFunction').value='';
+  if($('#registerSubject'))$('#registerSubject').value='';
+  if($('#registerSubjectOther'))$('#registerSubjectOther').value='';
+  refreshRegistrationRoleUI();
  }catch(e){st.innerHTML='<span class="error">'+escapeHtml(e.message||String(e))+'</span>'}
  finally{btn.disabled=false;btn.textContent='GENERAR MI ID DOCENTE'}
 });
-$('#finishRegistrationBtn')?.addEventListener('click',()=>{
+$('#finishRegistrationBtn')?.addEventListener('click',async()=>{
  $('#activation').classList.add('hidden');
+ await loadSpecialPointsAccess();
  showCapture();
  setTimeout(ensureNotificationGate,180);
  syncPending();

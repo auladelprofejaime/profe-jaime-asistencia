@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='136';
+const MERIT_APP_VERSION='137';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -866,7 +866,7 @@ async function loadTeacherRanking(){
   const gradeTable=g=>{
     const rr=rows.filter(r=>Number(r.grade)===g);
     if(!rr.length)return '';
-    return '<section class="teacher-grade-ranking"><h3>'+g+'.er grado</h3><table><thead><tr><th>Lugar</th><th>Grupo</th><th>Puntos</th></tr></thead><tbody>'+rr.map(r=>'<tr><td><b>'+escapeHtml(String(r.rank))+(Number(r.rank)===1?' 🏆':'')+'</b></td><td><b>Grupo '+escapeHtml(String(r.group_code))+'</b><br><button type="button" class="teacher-move-toggle" data-teacher-movement-toggle="'+escapeHtml(String(r.group_code))+'">Ver movimientos</button></td><td>'+escapeHtml(String(r.score))+'</td></tr><tr class="teacher-move-detail hidden" data-teacher-movement="'+escapeHtml(String(r.group_code))+'"><td colspan="3"><div class="teacher-move-box"></div></td></tr>').join('')+'</tbody></table></section>';
+    return '<section class="teacher-grade-ranking"><h3>'+g+'º grado</h3><table><thead><tr><th>Lugar</th><th>Grupo</th><th>Puntos</th></tr></thead><tbody>'+rr.map(r=>'<tr><td><b>'+escapeHtml(String(r.rank))+(Number(r.rank)===1?' 🏆':'')+'</b></td><td><b>Grupo '+escapeHtml(String(r.group_code))+'</b><br><button type="button" class="teacher-move-toggle" data-teacher-movement-toggle="'+escapeHtml(String(r.group_code))+'">Ver movimientos</button></td><td>'+escapeHtml(String(r.score))+'</td></tr><tr class="teacher-move-detail hidden" data-teacher-movement="'+escapeHtml(String(r.group_code))+'"><td colspan="3"><div class="teacher-move-box"></div></td></tr>').join('')+'</tbody></table></section>';
   };
   box.innerHTML='<p class="muted"><b>Mérito Gabino A. Palma</b> · Cada grado compite de manera independiente. El 1.er lugar de cada grado encabeza su propia clasificación.</p>'+(rows.length?grades.map(gradeTable).join(''):'<p class="muted">Todavía no hay clasificación disponible.</p>');
   bindTeacherMovementButtons();

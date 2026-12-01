@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='130';
+const MERIT_APP_VERSION='131';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -339,14 +339,14 @@ const MERIT_ACTIONS={
  uniform:{label:'Uniforme',icon:'👕',positive:[
   ['Uniforme completo.',5],
   ['Uniforme correspondiente al día.',5],
-  ['Calzado reglamentario.',5],
+  ['Uniforme completo y sudadera institucional visible.',5],
   ['Uso adecuado del uniforme.',5],
   ['Cumplimiento del uniforme en eventos.',5],
   ['Cumplimiento grupal durante toda la semana.',10]
  ],negative:[
   ['Uniforme incompleto.',-5],
   ['Uniforme incorrecto.',-5],
-  ['Calzado no reglamentario.',-5],
+  ['Sudadera ajena visible o institucional debajo.',-5],
   ['Uso inadecuado del uniforme.',-5],
   ['Incumplimiento del uniforme en eventos.',-5],
   ['Incumplimiento grupal reiterado del uniforme.',-10]

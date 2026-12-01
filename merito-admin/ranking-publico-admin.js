@@ -1,6 +1,35 @@
 (function(){
  const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const time=v=>v?new Date(v).toLocaleString('es-MX',{timeZone:'America/Mexico_City',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin movimientos';
+ const movementOpen=new Set(),movementCache=new Map();
+ function movementHtml(d){
+  if(!d?.ok)return '<div class="movementEmpty">No se pudo consultar el detalle.</div>';
+  const summary='<div class="movementSummary">'+
+   (Number(d.bonus)?'<div class="movementStat bonus"><span>Bono de arranque</span><strong>+'+esc(d.bonus)+'</strong></div>':'')+
+   '<div class="movementStat positive"><span>Puntos ganados</span><strong>+'+esc(d.earned||0)+'</strong></div>'+
+   '<div class="movementStat negative"><span>Puntos perdidos</span><strong>−'+esc(d.lost||0)+'</strong></div>'+
+   (Number(d.adjustment)?'<div class="movementStat adjust"><span>Ajuste de bitácora</span><strong>'+(Number(d.adjustment)>0?'+':'')+esc(d.adjustment)+'</strong></div>':'')+
+   '<div class="movementStat total"><span>Total actual</span><strong>'+esc(d.total||0)+' pts</strong></div></div>';
+  const rows=Array.isArray(d.details)?d.details:[];
+  const details=rows.length?'<div class="movementReasons">'+rows.map(x=>{const pts=Number(x.points||0),sign=pts>0?'+':'−',cls=x.kind==='negative'?'negative':(x.kind==='bonus'?'bonus':'positive');return '<div class="movementReason '+cls+'"><div><b>'+esc(x.reason)+'</b>'+(Number(x.count)>1?'<small>'+esc(x.count)+' registros</small>':'')+'</div><strong>'+sign+esc(Math.abs(pts))+'</strong></div>'}).join('')+'</div>':'<div class="movementEmpty">Todavía no hay movimientos registrados.</div>';
+  return summary+details;
+ }
+ async function toggleMovement(groupCode,btn){
+  const g=String(groupCode),box=document.querySelector('[data-movement-detail="'+CSS.escape(g)+'"]');if(!box)return;
+  if(movementOpen.has(g)){movementOpen.delete(g);box.classList.add('hidden');btn.textContent='Ver movimientos';return}
+  movementOpen.add(g);box.classList.remove('hidden');btn.textContent='Ocultar movimientos';
+  if(movementCache.has(g)){box.innerHTML=movementHtml(movementCache.get(g));return}
+  box.innerHTML='<div class="movementLoading">Consultando movimientos…</div>';
+  try{const d=await window.ProfeSupabase.rpc('merit_public_group_movements',{p_group_code:g});movementCache.set(g,d);box.innerHTML=movementHtml(d)}
+  catch(_){box.innerHTML='<div class="movementEmpty">No se pudo consultar el detalle.</div>'}
+ }
+ function bindMovementButtons(){
+  document.querySelectorAll('[data-movement-toggle]').forEach(b=>b.onclick=()=>toggleMovement(b.dataset.movementToggle,b));
+ }
+ function rankCard(x){
+  const g=esc(x.group_code);
+  return '<div class="rankwrap"><div class="rankrow top'+esc(x.rank)+'"><div class="rank">'+esc(x.rank)+'.º</div><div class="grp">Grupo '+g+'</div><div class="score">'+esc(x.score)+' pts</div></div><button type="button" class="movementToggle" data-movement-toggle="'+g+'">Ver movimientos</button><div class="movementDetail hidden" data-movement-detail="'+g+'"></div></div>';
+ }
  async function load(){
   try{
    const periods=await window.ProfeSupabase.rpc('teacher_merit_periods',{});
@@ -21,10 +50,11 @@
    const rows=Array.isArray(d?.ranking)?d.ranking:[],cats=Array.isArray(d?.category_leaders)?d.category_leaders:[];
    const leaders=rows.filter(x=>Number(x.rank)===1);
    $('#leaderNow').innerHTML=leaders.length?'<div class="leaderCrown">🏆</div><div class="leaderLabel">'+(leaders.length>1?'Empate en 1.er lugar hasta el momento':'1.er lugar hasta el momento')+'</div><div class="leaderGroup">'+leaders.map(x=>'Grupo '+esc(x.group_code)).join(' · ')+'</div><div class="leaderPoints">'+esc(leaders[0].score)+' puntos'+(leaders.length>1?' cada uno':'')+'</div>':'Sin puntuaciones registradas';
-   $('#ranking').innerHTML=rows.filter(x=>Number(x.rank)<=3).map(x=>'<div class="rankrow top'+esc(x.rank)+'"><div class="rank">'+esc(x.rank)+'.º</div><div class="grp">Grupo '+esc(x.group_code)+'</div><div class="score">'+esc(x.score)+' pts</div></div>').join('');
+   $('#ranking').innerHTML=rows.filter(x=>Number(x.rank)<=3).map(rankCard).join('');
    const rest=rows.filter(x=>Number(x.rank)>3);
    $('#remainingRanking').style.display=rest.length?'':'none';
-   $('#remainingRows').innerHTML=rest.map(x=>'<div class="rankrow"><div class="rank">'+esc(x.rank)+'.º</div><div class="grp">Grupo '+esc(x.group_code)+'<div class="meritLastMoves">➕ '+esc(time(x.last_positive_at))+' · ➖ '+esc(time(x.last_negative_at))+'</div></div><div class="score">'+esc(x.score)+' pts</div></div>').join('');
+   $('#remainingRows').innerHTML=rest.map(rankCard).join('');
+   bindMovementButtons();
    $('#categories').innerHTML=cats.map(x=>'<div class="categoryTile"><div class="categoryName">'+esc(x.category)+'</div><div class="categoryWinner">🥇 Grupo '+esc(x.group_code)+'</div><div class="categoryScore">'+esc(x.score)+' reconocimientos</div></div>').join('');
   }catch(e){$('#leaderNow').textContent='No se pudo abrir la página: '+(e.message||e)+'. Vuelve a administración e inicia sesión.'}
  }

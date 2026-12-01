@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='131';
+const MERIT_APP_VERSION='132';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -387,14 +387,16 @@ const MERIT_ACTIONS={
   ['Buen trabajo durante la clase.',5],
   ['Cuidado del mobiliario escolar.',5],
   ['Cumplimiento de actividades durante suplencias.',10],
-  ['Cumplimiento destacado de responsabilidades grupales.',10]
+  ['Cumplimiento destacado de responsabilidades grupales.',10],
+  ['Nadie usa celular durante la clase.',10]
  ],negative:[
   ['Falta generalizada de materiales.',-5],
   ['Incumplimiento generalizado de actividades.',-5],
   ['Falta generalizada de trabajo.',-5],
   ['Daño intencional colectivo al mobiliario.',-15],
   ['Incumplimiento durante suplencias.',-10],
-  ['Incumplimiento de compromisos grupales.',-10]
+  ['Incumplimiento de compromisos grupales.',-10],
+  ['Algún integrante usa celular sin autorización.',-15]
  ]},
  attitude:{label:'Actitud',icon:'⭐',positive:[
   ['Buen comportamiento en clase.',5],
@@ -409,7 +411,6 @@ const MERIT_ACTIONS={
   ['Desorden durante la formación inicial.',-5],
   ['Desorden durante la formación después del receso.',-5],
   ['Negativa grupal a trabajar.',-10],
-  ['Uso generalizado del celular sin autorización.',-10]
  ]},
  institutional_participation:{label:'Participación institucional',icon:'📣',positive:[
   ['Participación en ceremonias cívicas.',5],

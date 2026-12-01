@@ -62,14 +62,14 @@ function render(){removeObsoleteDeductionNotice();if(countPending()){countView()
  if(data?.state==='results_in_process'){ $('#leaderNow').innerHTML='<div class="empty"><div class="leaderCrown">🔒</div><h2>Se están contando los puntos</h2><p>La clasificación está temporalmente bloqueada mientras se revisan los movimientos y se determina el resultado.</p></div>';$('#ranking').innerHTML='';$('#categories').innerHTML='';$('#remainingRanking').classList.add('hidden');return }
  if(data?.state==='official'&&data?.official_result){const o=data.official_result;$('#leaderNow').innerHTML='<div class="leaderCrown">🏆</div><div class="leaderLabel">GANADOR OFICIAL</div><div class="leaderGroup">Grupo '+esc(o.overall_winner)+'</div><div class="leaderPoints">'+esc(o.overall_score)+' puntos</div>';$('#ranking').innerHTML='';$('#categories').innerHTML=cats.map(x=>'<div class="categoryTile"><div class="categoryName">'+esc(x.category)+'</div><div class="categoryWinner">🥇 Grupo '+esc(x.group_code)+'</div></div>').join('');return }
  $('#updated').textContent=data?.updated_at?'Actualizado '+new Date(data.updated_at).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',second:'2-digit'}):'';
- const leaders=rows.filter(x=>Number(x.rank)===1);
- const leadScore=leaders[0]?.score;
- $('#leaderNow').innerHTML=leaders.length?`<div class="leaderCrown">🏆</div><div class="leaderLabel">${leaders.length>1?'Empate en 1.er lugar hasta el momento':'1.er lugar hasta el momento'}</div><div class="leaderGroup">${leaders.map(x=>'Grupo '+esc(x.group_code)).join(' · ')}</div><div class="leaderPoints">${esc(leadScore)} puntos cada uno</div><div class="leaderNote">${leaders.length>1?'Ambos grupos comparten el primer lugar; el ganador se definirá al cierre del periodo.':'Si el periodo terminara ahora, este grupo obtendría el Mérito y los beneficios.'}</div>`:'<div class="empty">Aún no hay puntuación registrada.</div>';
- const first=rows.filter(x=>Number(x.rank)<=3),others=rows.filter(x=>Number(x.rank)>3);
- const timeLabel=v=>v?new Date(v).toLocaleString('es-MX',{timeZone:'America/Mexico_City',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin movimientos';
- $('#ranking').innerHTML=first.map(x=>rankingCard(x,'top'+Number(x.rank))).join('');
+ const grades=[1,2,3];
+ const gradeLeaders=grades.map(g=>({grade:g,leaders:rows.filter(x=>Number(x.grade)===g&&Number(x.rank)===1)}));
+ $('#leaderNow').innerHTML=gradeLeaders.some(x=>x.leaders.length)?'<div class="leaderCrown">🏆</div><div class="leaderLabel">1.er lugar por grado hasta el momento</div><div class="gradeLeaderGrid">'+gradeLeaders.map(x=>'<div class="gradeLeader"><span>'+x.grade+'.er grado</span><b>'+(x.leaders.length?x.leaders.map(r=>'Grupo '+esc(r.group_code)).join(' · '):'Sin registros')+'</b><strong>'+(x.leaders.length?esc(x.leaders[0].score)+' pts':'—')+'</strong></div>').join('')+'</div><div class="leaderNote">Cada grado compite de manera independiente.</div>':'<div class="empty">Aún no hay puntuación registrada.</div>';
+ const topByGrade=grades.map(g=>({grade:g,rows:rows.filter(x=>Number(x.grade)===g&&Number(x.rank)<=3)}));
+ const others=rows.filter(x=>Number(x.rank)>3);
+ $('#ranking').innerHTML=topByGrade.map(s=>'<section class="gradeRankingBlock"><h3>'+s.grade+'.er grado</h3><div class="gradeRankingRows">'+s.rows.map(x=>rankingCard(x,'top'+Number(x.rank))).join('')+'</div></section>').join('');
  $('#remainingRanking').classList.toggle('hidden',!others.length);
- $('#remainingRows').innerHTML=others.map(x=>rankingCard(x)).join('');
+ $('#remainingRows').innerHTML=grades.map(g=>{const rr=others.filter(x=>Number(x.grade)===g);return rr.length?'<section class="gradeRankingBlock compact"><h3>'+g+'.er grado</h3><div class="gradeRankingRows">'+rr.map(x=>rankingCard(x)).join('')+'</div></section>':''}).join('');
  attachMovementButtons();
  $('#categories').innerHTML=cats.length?cats.map(x=>`<div class="categoryTile"><div class="categoryName">${esc(x.category)}</div><div class="categoryWinner">🥇 Grupo ${esc(x.group_code)}</div><div class="categoryScore">${esc(x.score)} reconocimientos</div></div>`).join(''):'<div class="empty">Aún no hay categorías con reconocimientos.</div>';
 }

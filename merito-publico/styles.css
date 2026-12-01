@@ -92,3 +92,9 @@ dialog{border:0;border-radius:18px;max-width:520px;width:calc(100% - 32px);paddi
 .movementReason.positive>strong{color:#177245}.movementReason.negative>strong{color:#a31119}.movementReason.bonus>strong{color:#8a6800}
 .movementPrivacy,.movementLoading,.movementEmpty{font-size:.75rem;color:#6d655d;margin:10px 0 0;line-height:1.4}
 @media(max-width:600px){.movementSummary{grid-template-columns:1fr 1fr}.movementReason{align-items:flex-start}.movementToggle{font-size:.78rem}}
+
+.gradeLeaderGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.gradeLeader{padding:12px;border:1px solid #d8b84e;border-radius:14px;background:#fffdf5;display:flex;flex-direction:column;gap:4px}
+.gradeLeader span{font-size:.72rem;text-transform:uppercase;font-weight:900;color:#876800}.gradeLeader b{font-size:1.05rem}.gradeLeader strong{font-size:1rem}
+.gradeRankingBlock{margin:18px 0}.gradeRankingBlock>h3{text-align:center;background:#f4d36d;color:#122a4a;padding:9px 12px;border-radius:12px;margin:0 0 10px}.gradeRankingRows{display:flex;flex-direction:column;gap:8px}.gradeRankingBlock.compact{width:100%}
+@media(max-width:600px){.gradeLeaderGrid{grid-template-columns:1fr}.gradeRankingBlock>h3{font-size:1rem}}

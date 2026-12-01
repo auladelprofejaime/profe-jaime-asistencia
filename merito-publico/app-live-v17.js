@@ -2,6 +2,48 @@ const SUPABASE_URL="https://xqeyyjakmeiaahecfdmc.supabase.co",SUPABASE_KEY="sb_p
 const $=s=>document.querySelector(s);let data=null,scheduledReveal='2026-11-03T07:30:00-06:00';
 async function rpc(name,args={}){const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:'POST',cache:'no-store',headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(args)});const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch{d=t}if(!r.ok)throw new Error(t||r.status);return d}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const openMovementGroups=new Set(),movementCache=new Map();
+function movementDetailHtml(d){
+ if(!d?.ok)return '<div class="movementEmpty">No se pudo consultar el detalle.</div>';
+ const summary='<div class="movementSummary">'+
+  (Number(d.bonus)?'<div class="movementStat bonus"><span>Bono de arranque</span><strong>+'+esc(d.bonus)+'</strong></div>':'')+
+  '<div class="movementStat positive"><span>Puntos ganados</span><strong>+'+esc(d.earned||0)+'</strong></div>'+
+  '<div class="movementStat negative"><span>Puntos perdidos</span><strong>−'+esc(d.lost||0)+'</strong></div>'+
+  (Number(d.adjustment)?'<div class="movementStat adjust"><span>Ajuste de bitácora</span><strong>'+(Number(d.adjustment)>0?'+':'')+esc(d.adjustment)+'</strong></div>':'')+
+  '<div class="movementStat total"><span>Total actual</span><strong>'+esc(d.total||0)+' pts</strong></div></div>';
+ const rows=Array.isArray(d.details)?d.details:[];
+ const details=rows.length?'<div class="movementReasons">'+rows.map(x=>{
+   const pts=Number(x.points||0),sign=pts>0?'+':'−',cls=x.kind==='negative'?'negative':(x.kind==='bonus'?'bonus':'positive');
+   return '<div class="movementReason '+cls+'"><div><b>'+esc(x.reason)+'</b>'+(Number(x.count)>1?'<small>'+esc(x.count)+' registros</small>':'')+'</div><strong>'+sign+esc(Math.abs(pts))+'</strong></div>';
+ }).join('')+'</div>':'<div class="movementEmpty">Todavía no hay movimientos registrados en este periodo.</div>';
+ return summary+details+'<p class="movementPrivacy">Se muestran motivos y puntajes. No se publican nombres de docentes ni de alumnos.</p>';
+}
+async function loadMovementDetail(groupCode){
+ const box=document.querySelector('[data-movement-detail="'+CSS.escape(String(groupCode))+'"]');if(!box)return;
+ const cached=movementCache.get(String(groupCode));
+ if(cached){box.innerHTML=movementDetailHtml(cached);return}
+ box.innerHTML='<div class="movementLoading">Consultando movimientos…</div>';
+ try{
+  const d=await rpc('merit_public_group_movements',{p_group_code:String(groupCode)});
+  movementCache.set(String(groupCode),d);box.innerHTML=movementDetailHtml(d);
+ }catch(_){box.innerHTML='<div class="movementEmpty">No se pudo consultar el detalle.</div>'}
+}
+function attachMovementButtons(){
+ document.querySelectorAll('[data-movement-toggle]').forEach(btn=>btn.onclick=()=>{
+  const g=String(btn.dataset.movementToggle||''),box=document.querySelector('[data-movement-detail="'+CSS.escape(g)+'"]');if(!box)return;
+  if(openMovementGroups.has(g)){openMovementGroups.delete(g);box.classList.add('hidden');btn.textContent='Ver movimientos';return}
+  openMovementGroups.add(g);box.classList.remove('hidden');btn.textContent='Ocultar movimientos';loadMovementDetail(g);
+ });
+ for(const g of openMovementGroups){
+  const box=document.querySelector('[data-movement-detail="'+CSS.escape(g)+'"]'),btn=document.querySelector('[data-movement-toggle="'+CSS.escape(g)+'"]');
+  if(box){box.classList.remove('hidden');if(btn)btn.textContent='Ocultar movimientos';loadMovementDetail(g)}
+ }
+}
+function rankingCard(x,topClass=''){
+ const g=esc(x.group_code),rank=esc(x.rank),score=esc(x.score);
+ return '<div class="rankwrap '+topClass+'"><div class="rankrow"><div class="rank">'+rank+'.º</div><div class="grp">Grupo '+g+'</div><div class="score">'+score+' pts</div></div><button type="button" class="movementToggle" data-movement-toggle="'+g+'">Ver movimientos</button><div class="movementDetail hidden" data-movement-detail="'+g+'"></div></div>';
+}
+
 function countPending(){return Date.now()<new Date(scheduledReveal).getTime()}
 function countView(){const d=new Date(scheduledReveal),dateLabel=d.toLocaleDateString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'long'}),timeLabel=d.toLocaleTimeString('es-MX',{timeZone:'America/Mexico_City',hour:'numeric',minute:'2-digit'});$('#periodName').textContent='Resultados de noviembre · Próximamente';$('#updated').textContent='';$('#leaderNow').innerHTML='<div class="countStage"><div class="countGlow"></div><div class="countSeal">MÉRITO GABINO A. PALMA</div><div class="countIcon">✦</div><div class="countKicker">CIERRE MENSUAL EN PROCESO</div><h2>Estamos contabilizando<br><em>los puntos del mes</em></h2><p class="countSubtitle">La clasificación está temporalmente oculta mientras se revisan los movimientos y se validan los resultados finales.</p><div class="countReveal"><span>REVELACIÓN OFICIAL</span><strong>'+dateLabel+'</strong><small>A partir de las '+timeLabel+'</small></div><p class="countFooter">Las posiciones y categorías permanecerán ocultas hasta la publicación oficial.</p></div>';$('#ranking').innerHTML='';$('#categories').innerHTML='';$('#remainingRanking').classList.add('hidden');document.body.classList.add('meritCounting');}
 function removeObsoleteDeductionNotice(){
@@ -25,10 +67,10 @@ function render(){removeObsoleteDeductionNotice();if(countPending()){countView()
  $('#leaderNow').innerHTML=leaders.length?`<div class="leaderCrown">🏆</div><div class="leaderLabel">${leaders.length>1?'Empate en 1.er lugar hasta el momento':'1.er lugar hasta el momento'}</div><div class="leaderGroup">${leaders.map(x=>'Grupo '+esc(x.group_code)).join(' · ')}</div><div class="leaderPoints">${esc(leadScore)} puntos cada uno</div><div class="leaderNote">${leaders.length>1?'Ambos grupos comparten el primer lugar; el ganador se definirá al cierre del periodo.':'Si el periodo terminara ahora, este grupo obtendría el Mérito y los beneficios.'}</div>`:'<div class="empty">Aún no hay puntuación registrada.</div>';
  const first=rows.filter(x=>Number(x.rank)<=3),others=rows.filter(x=>Number(x.rank)>3);
  const timeLabel=v=>v?new Date(v).toLocaleString('es-MX',{timeZone:'America/Mexico_City',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin movimientos';
- const card=x=>'<div class="rankrow top'+Number(x.rank)+'"><div class="rank">'+esc(x.rank)+'.º</div><div class="grp">Grupo '+esc(x.group_code)+'</div><div class="score">'+esc(x.score)+' pts</div></div>';
- $('#ranking').innerHTML=first.map(card).join('');
+ $('#ranking').innerHTML=first.map(x=>rankingCard(x,'top'+Number(x.rank))).join('');
  $('#remainingRanking').classList.toggle('hidden',!others.length);
- $('#remainingRows').innerHTML=others.map(x=>'<div class="rankrow"><div class="rank">'+esc(x.rank)+'.º</div><div class="grp">Grupo '+esc(x.group_code)+'<div class="meritLastMoves">➕ '+esc(timeLabel(x.last_positive_at))+' · ➖ '+esc(timeLabel(x.last_negative_at))+'</div></div><div class="score">'+esc(x.score)+' pts</div></div>').join('');
+ $('#remainingRows').innerHTML=others.map(x=>rankingCard(x)).join('');
+ attachMovementButtons();
  $('#categories').innerHTML=cats.length?cats.map(x=>`<div class="categoryTile"><div class="categoryName">${esc(x.category)}</div><div class="categoryWinner">🥇 Grupo ${esc(x.group_code)}</div><div class="categoryScore">${esc(x.score)} reconocimientos</div></div>`).join(''):'<div class="empty">Aún no hay categorías con reconocimientos.</div>';
 }
 function formatMeritTime(v){if(!v)return'—';const[hh,mm]=String(v).slice(0,5).split(':').map(Number),d=new Date();d.setHours(hh,mm,0,0);return d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})}

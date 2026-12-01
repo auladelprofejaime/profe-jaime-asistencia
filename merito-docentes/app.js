@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='132';
+const MERIT_APP_VERSION='133';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -352,19 +352,19 @@ const MERIT_ACTIONS={
   ['Incumplimiento grupal reiterado del uniforme.',-10]
  ]},
  punctuality:{label:'Puntualidad',icon:'⏱️',positive:[
-  ['Formación puntual al inicio de clases.',5],
-  ['Formación puntual después del receso.',5],
   ['Inicio puntual de clase.',5],
+  ['Puntualidad en cambios de clase.',5],
+  ['Regreso puntual al salón.',5],
   ['Puntualidad en eventos escolares.',5],
-  ['Formación inicial por iniciativa propia.',10],
-  ['Formación después del receso por iniciativa propia.',10]
+  ['Cumplimiento puntual de horarios durante la jornada.',10],
+  ['Puntualidad grupal durante toda la semana.',10]
  ],negative:[
-  ['Retraso en la formación inicial.',-5],
-  ['Retraso en la formación después del receso.',-5],
   ['Retraso grupal a clase.',-5],
+  ['Retraso en cambios de clase.',-5],
+  ['Regreso tardío al salón.',-5],
   ['Retraso grupal en eventos.',-5],
-  ['No se forman al inicio pese a las indicaciones.',-10],
-  ['No se forman después del receso pese a las indicaciones.',-10]
+  ['Retrasos reiterados durante la jornada.',-10],
+  ['Retrasos grupales reiterados durante la semana.',-10]
  ]},
  coexistence:{label:'Convivencia',icon:'🤝',positive:[
   ['Trato respetuoso entre compañeros.',5],
@@ -401,16 +401,16 @@ const MERIT_ACTIONS={
  attitude:{label:'Actitud',icon:'⭐',positive:[
   ['Buen comportamiento en clase.',5],
   ['Atienden las indicaciones.',5],
-  ['Formación ordenada al inicio de clases.',5],
-  ['Formación ordenada después del receso.',5],
+  ['Mantienen el orden durante la clase.',5],
+  ['Actitud respetuosa ante correcciones.',5],
   ['Buena disposición para trabajar.',5],
   ['Comportamiento ejemplar sin supervisión constante.',10]
  ],negative:[
   ['Interrupciones constantes en clase.',-5],
   ['Ignoran reiteradamente las indicaciones.',-10],
-  ['Desorden durante la formación inicial.',-5],
-  ['Desorden durante la formación después del receso.',-5],
-  ['Negativa grupal a trabajar.',-10],
+  ['Conductas que distraen al grupo.',-5],
+  ['Actitud desafiante ante correcciones.',-10],
+  ['Negativa grupal a trabajar.',-10]
  ]},
  institutional_participation:{label:'Participación institucional',icon:'📣',positive:[
   ['Participación en ceremonias cívicas.',5],

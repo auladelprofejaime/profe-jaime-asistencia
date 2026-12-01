@@ -1,5 +1,5 @@
-const C='merito-publico-v1-13-grade-ranking';
-const A=['./','index.html','styles.css','app-live-v17.js?v=31','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest'];
+const C='merito-publico-v1-14-grade-ordinals';
+const A=['./','index.html','styles.css','app-live-v17.js?v=32','logo-merito.jpeg','icon-192.png','icon-512.png','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())
 ));

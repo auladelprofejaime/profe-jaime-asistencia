@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='134';
+const MERIT_APP_VERSION='135';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -554,7 +554,7 @@ function openQuickConfirm(){
   '<p><b>Acción:</b> '+escapeHtml(p.label)+'</p>'+
   '<p class="muted">Todavía no se ha registrado ningún movimiento.</p>';
  const noteWrap=$('#quickSevereNoteWrap'),note=$('#quickSevereNote');
- const severe=p.value===-15;
+ const severe=p.value===-15&&!p.noSevereNote;
  if(noteWrap)noteWrap.classList.toggle('hidden',!severe);
  if(note){note.value='';note.required=severe;}
  $('#quickConfirmSave').disabled=false;
@@ -579,12 +579,12 @@ async function submitQuickConfirmed(){
  if(meritQuickBusy||!meritQuickPending)return;
  const p=meritQuickPending,btn=$('#quickConfirmSave');
  const severeNote=String($('#quickSevereNote')?.value||'').trim();
- if(p.value===-15&&severeNote.length<5){
+ if(p.value===-15&&!p.noSevereNote&&severeNote.length<5){
   const st=$('#quickConfirmError');if(st)st.textContent='Describe brevemente qué ocurrió antes de registrar este descuento de −15.';
   $('#quickSevereNote')?.focus();return;
  }
  meritQuickBusy=true;if(btn)btn.disabled=true;
- const reason=p.value===-15?p.label+' Observación: '+severeNote:p.label;
+ const reason=p.value===-15&&!p.noSevereNote?p.label+' Observación: '+severeNote:p.label;
  const item={eventId:eventId(),capturedAt:new Date().toISOString(),group:p.group,points:p.value,reason,criteria:[p.category]};
  try{
   if(meritNewModePreview()){
@@ -633,6 +633,18 @@ function applyQuickAction(index){
  const err=$('#quickConfirmError');if(err)err.textContent='';
  openQuickConfirm();
 }
+function bindFloorViolation(){
+ const btn=$('#floorViolationBtn');if(!btn||btn.dataset.bound==='1')return;
+ btn.dataset.bound='1';
+ btn.addEventListener('click',event=>{
+  event.preventDefault();
+  if(!group){setQuickStatus('Primero selecciona el grupo.','error');$('#groupButtons')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  meritQuickPending={group:String(group),category:'responsibility',categoryLabel:'Responsabilidad',label:'Alumnos en pisos que no les corresponden.',value:-15,noSevereNote:true};
+  const err=$('#quickConfirmError');if(err)err.textContent='';
+  setQuickStatus('Revisa los datos antes de confirmar.');
+  openQuickConfirm();
+ });
+}
 function bindQuickMovementType(){
  const box=$('#quickMovementType');if(box&&box.dataset.bound!=='1'){
   box.dataset.bound='1';
@@ -670,7 +682,8 @@ function setupNewMeritMode(){
    ?'<b>MODO CAPACITACIÓN</b><span>El flujo es idéntico al real; los movimientos de esta sesión no modifican el ranking.</span>'
    :'<b>NUEVA MODALIDAD ACTIVA</b><span>Selecciona grupo, tipo de movimiento, categoría y acción. La aplicación asigna automáticamente los puntos.</span>';
  }
- bindQuickMovementType();renderFormationQuick();renderQuickCategories();renderQuickActions();
+ bindQuickMovementType();bindFloorViolation();renderFormationQuick();renderQuickCategories();renderQuickActions();
+ const floor=$('#floorViolationCard');if(floor)floor.classList.toggle('hidden',!enabled);
 }
 
 function configureMeritPoints(){

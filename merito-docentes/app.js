@@ -9,13 +9,13 @@ function enforceCombinedRankingLayout(){
   main.appendChild(old);
  }
  if(!document.querySelector('#meritRankingCombinedStyle')){
-  const s=document.createElement('style');s.id='meritRankingCombinedStyle';s.textContent='.merit-ranking-combined{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:stretch;overflow:hidden;border:2px solid #d4aa32!important}.merit-ranking-combined>div.section:first-child,.merit-ranking-combined>p.badge,.merit-ranking-combined>#teacherRankingTable,.merit-ranking-combined>#teacherRankingStatus{margin-left:22px;margin-right:22px}.merit-ranking-combined{background:linear-gradient(180deg,#fff8d8 0,#fffdf7 54%,#fff 100%)}.merit-ranking-combined>div.section:first-child{margin-top:22px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#0b2b54,#174d82);color:#fff}.merit-ranking-combined>div.section:first-child h2,.merit-ranking-combined>div.section:first-child .muted{color:#fff}.merit-ranking-combined>div.section:first-child .secondary{background:#f4d36d;color:#102a4d;border-color:#d9ae32}.merit-category-section{margin:0!important;padding:22px!important;border:0!important;border-left:3px solid #d4aa32!important;border-radius:0!important;box-shadow:none!important;background:#fffdf7}.merit-main-award #teacherRankingTable,.merit-main-award #teacherRankingTable *{color:#122a4a!important}.merit-category-section h2{font-size:1.25rem}.category-divider{height:3px;background:linear-gradient(90deg,#d4a923,#f3dc8b,#d4a923);border-radius:3px;margin-bottom:16px}';document.head.appendChild(s);
+  const s=document.createElement('style');s.id='meritRankingCombinedStyle';s.textContent='.merit-ranking-combined{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:stretch;overflow:hidden;border:2px solid #d4aa32!important}.merit-ranking-combined>div.section:first-child,.merit-ranking-combined>p.badge,.merit-ranking-combined>#teacherRankingTable,.merit-ranking-combined>#teacherRankingStatus{margin-left:22px;margin-right:22px}.merit-ranking-combined{background:linear-gradient(180deg,#fff8d8 0,#fffdf7 54%,#fff 100%)}.merit-ranking-combined>div.section:first-child{margin-top:22px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#0b2b54,#174d82);color:#fff}.merit-ranking-combined>div.section:first-child h2,.merit-ranking-combined>div.section:first-child .muted{color:#fff}.merit-ranking-combined>div.section:first-child .secondary{background:#f4d36d;color:#102a4d;border-color:#d9ae32}.merit-category-section{margin:0!important;padding:22px!important;border:0!important;border-left:3px solid #d4aa32!important;border-radius:0!important;box-shadow:none!important;background:#fffdf7}.merit-main-award #teacherRankingTable,.merit-main-award #teacherRankingTable *{color:#122a4a!important}.merit-category-section h2{font-size:1.25rem}.category-divider{height:3px;background:linear-gradient(90deg,#d4a923,#f3dc8b,#d4a923);border-radius:3px;margin-bottom:16px}.teacher-move-toggle{margin-top:6px;padding:7px 10px;border-radius:10px;background:#f4e8bd;color:#122a4a;font-size:.78rem}.teacher-move-detail td{background:#fffdf7!important}.teacher-move-box{padding:8px 0}.teacher-move-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;margin-bottom:8px}.teacher-move-summary>div{padding:8px 10px;border-radius:10px;background:#f7f2e5;display:flex;flex-direction:column;gap:2px}.teacher-move-summary span{font-size:.7rem;color:#6d655d;font-weight:800}.teacher-move-list{display:flex;flex-direction:column;gap:6px}.teacher-move-item{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #ead9a6;border-radius:10px;background:#fff}.teacher-move-item small{display:block;font-weight:500;color:#777;margin-top:2px}.teacher-move-item.positive strong{color:#177245}.teacher-move-item.negative strong{color:#a31119}.teacher-move-item.bonus strong{color:#8a6800}';document.head.appendChild(s);
  }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='133';
+const MERIT_APP_VERSION='134';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -807,6 +807,36 @@ async function loadTeacherCategoryLeaders(){
  }catch(e){box.innerHTML='<p class="error">No se pudieron cargar los líderes por categoría: '+escapeHtml(e.message||e)+'</p>'}
 }
 
+const teacherMovementOpen=new Set(),teacherMovementCache=new Map();
+function teacherMovementHtml(d){
+ if(!d?.ok)return '<p class="error">No se pudo consultar el detalle.</p>';
+ const stat='<div class="teacher-move-summary">'+
+  (Number(d.bonus)?'<div><span>Bono de arranque</span><b>+'+escapeHtml(String(d.bonus))+'</b></div>':'')+
+  '<div><span>Puntos ganados</span><b>+'+escapeHtml(String(d.earned||0))+'</b></div>'+
+  '<div><span>Puntos perdidos</span><b>−'+escapeHtml(String(d.lost||0))+'</b></div>'+
+  (Number(d.adjustment)?'<div><span>Ajuste de bitácora</span><b>'+(Number(d.adjustment)>0?'+':'')+escapeHtml(String(d.adjustment))+'</b></div>':'')+
+  '<div><span>Total actual</span><b>'+escapeHtml(String(d.total||0))+' pts</b></div></div>';
+ const rows=Array.isArray(d.details)?d.details:[];
+ const detail=rows.length?'<div class="teacher-move-list">'+rows.map(x=>{
+  const pts=Number(x.points||0),sign=pts>0?'+':'−';
+  return '<div class="teacher-move-item '+(x.kind||'')+'"><span><b>'+escapeHtml(String(x.reason||''))+'</b>'+(Number(x.count)>1?'<small>'+escapeHtml(String(x.count))+' registros</small>':'')+'</span><strong>'+sign+escapeHtml(String(Math.abs(pts)))+'</strong></div>';
+ }).join('')+'</div>':'<p class="muted">Todavía no hay movimientos registrados.</p>';
+ return stat+detail;
+}
+async function toggleTeacherMovement(groupCode,btn){
+ const g=String(groupCode),row=document.querySelector('[data-teacher-movement="'+CSS.escape(g)+'"]');
+ if(!row)return;
+ if(teacherMovementOpen.has(g)){teacherMovementOpen.delete(g);row.classList.add('hidden');if(btn)btn.textContent='Ver movimientos';return}
+ teacherMovementOpen.add(g);row.classList.remove('hidden');if(btn)btn.textContent='Ocultar movimientos';
+ const box=row.querySelector('.teacher-move-box');if(!box)return;
+ if(teacherMovementCache.has(g)){box.innerHTML=teacherMovementHtml(teacherMovementCache.get(g));return}
+ box.innerHTML='<p class="muted">Consultando movimientos…</p>';
+ try{const d=await rpc('merit_public_group_movements',{p_group_code:g});teacherMovementCache.set(g,d);box.innerHTML=teacherMovementHtml(d)}
+ catch(e){box.innerHTML='<p class="error">No se pudo consultar el detalle.</p>'}
+}
+function bindTeacherMovementButtons(){
+ document.querySelectorAll('[data-teacher-movement-toggle]').forEach(b=>b.onclick=()=>toggleTeacherMovement(b.dataset.teacherMovementToggle,b));
+}
 async function loadTeacherRanking(){
  const box=$('#teacherRankingTable'),label=$('#teacherRankingPeriod'),st=$('#teacherRankingStatus');
  if(!box||!token)return;
@@ -819,7 +849,8 @@ async function loadTeacherRanking(){
   if(d.state==='results_in_process'){box.innerHTML='<div class="card" style="text-align:center"><h3>🔒 Se están contando los puntos</h3><p class="muted">El ranking está temporalmente bloqueado mientras se revisan los movimientos y se determina el resultado.</p></div>';const catBox=$('#teacherCategoryLeaders');if(catBox)catBox.innerHTML='';if(st)st.textContent='El ranking volverá a mostrarse cuando finalice el cierre.';return}
   if(d.state==='official'&&d.official_result){box.innerHTML='<div class="card" style="text-align:center"><h3>🏆 Ganador oficial</h3><h2>Grupo '+escapeHtml(String(d.official_result.overall_winner||'—'))+'</h2><p><b>'+escapeHtml(String(d.official_result.overall_score||0))+' puntos</b></p></div>';if(st)st.textContent='Resultado oficial del periodo.';return}
   const rows=Array.isArray(d.ranking)?d.ranking:[];
-  box.innerHTML='<p class="muted"><b>Mérito Gabino A. Palma</b> · Solo el 1.er lugar gana el Mérito y recibe los beneficios registrados por los docentes.</p>'+(rows.length?'<table><thead><tr><th>Lugar</th><th>Grupo</th><th>Puntos</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+escapeHtml(String(r.rank))+(Number(r.rank)===1?' 🏆':'')+'</b></td><td><b>Grupo '+escapeHtml(String(r.group_code))+'</b></td><td>'+escapeHtml(String(r.score))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Todavía no hay clasificación disponible.</p>');
+  box.innerHTML='<p class="muted"><b>Mérito Gabino A. Palma</b> · Solo el 1.er lugar gana el Mérito y recibe los beneficios registrados por los docentes.</p>'+(rows.length?'<table><thead><tr><th>Lugar</th><th>Grupo</th><th>Puntos</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+escapeHtml(String(r.rank))+(Number(r.rank)===1?' 🏆':'')+'</b></td><td><b>Grupo '+escapeHtml(String(r.group_code))+'</b><br><button type="button" class="teacher-move-toggle" data-teacher-movement-toggle="'+escapeHtml(String(r.group_code))+'">Ver movimientos</button></td><td>'+escapeHtml(String(r.score))+'</td></tr><tr class="teacher-move-detail hidden" data-teacher-movement="'+escapeHtml(String(r.group_code))+'"><td colspan="3"><div class="teacher-move-box"></div></td></tr>').join('')+'</tbody></table>':'<p class="muted">Todavía no hay clasificación disponible.</p>');
+  bindTeacherMovementButtons();
   const catBox=$('#teacherCategoryLeaders'),cats=Array.isArray(d.category_leaders)?d.category_leaders:[];
   if(catBox){
    const grouped=[];

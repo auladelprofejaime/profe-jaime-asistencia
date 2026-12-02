@@ -25,10 +25,13 @@ jobs:
           mkdir -p _site
           rsync -a --exclude='.git/' --exclude='.github/' --exclude='_site/' --exclude='app-v[0-9]*.js' ./ _site/
           cp app-v82312.js _site/app-v82312.js
+          mkdir -p _site/seguimiento-familiar
+          cp seguimiento-familiar/app-v8141.js _site/seguimiento-familiar/app-v8141.js
           touch _site/.nojekyll
           du -sh _site
           test -f _site/index.html
           test -f _site/app-v82312.js
+          test -f _site/seguimiento-familiar/app-v8141.js
           test -f _site/app-diagnostico/index.html
 
       - uses: actions/configure-pages@v5

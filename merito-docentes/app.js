@@ -895,8 +895,15 @@ function benefitExemptClient(){
 }
 function setBenefitGate(active){
  benefitGateActive=!!active;
- // Keep Review usable: a gated teacher must see why capture is blocked.
- const btn=$('#reviewBtn');if(btn)btn.disabled=reviewBusy;
+ const btn=$('#reviewBtn');
+ if(btn){
+   btn.disabled=benefitGateActive||reviewBusy;
+   btn.title=benefitGateActive?'Registra un beneficio válido para habilitar los puntos.':'';
+ }
+ document.querySelectorAll('#pointButtons button,#criteria input,#unlimitedMeritAmount').forEach(el=>{
+   el.disabled=benefitGateActive;
+ });
+ const reason=$('#reason');if(reason)reason.disabled=benefitGateActive;
  const cancel=$('#benefitCancelBtn');if(cancel)cancel.classList.toggle('hidden',benefitGateActive);
 }
 async function loadMonthlyBenefit({strict=false}={}){
@@ -911,7 +918,7 @@ async function loadMonthlyBenefit({strict=false}={}){
   card?.classList.remove('hidden');
   $('#benefitCardText').textContent='Escribe QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE durante '+d.period.label+'. Debe ser el premio o apoyo que tú otorgarás en tu asignatura.';
   if(d.benefit&&d.review_status==='accepted'){setBenefitGate(false);saved.textContent='✓ Beneficio aceptado: '+d.benefit;btn.textContent='EDITAR MI BENEFICIO';}
-  else if(d.benefit&&d.review_status==='pending'){setBenefitGate(false);saved.textContent='✓ Beneficio enviado. Ya puedes subir y quitar puntos mientras el Profr. Jaime lo revisa: '+d.benefit;btn.textContent='EDITAR PROPUESTA';}
+  else if(d.benefit&&d.review_status==='pending'){setBenefitGate(true);saved.textContent='⏳ Beneficio enviado y pendiente de revisión. Los puntos permanecerán bloqueados hasta que sea aprobado: '+d.benefit;btn.textContent='EDITAR PROPUESTA';}
   else if(d.benefit&&d.review_status==='rejected'){setBenefitGate(true);saved.textContent='⚠ Tu propuesta debe explicar QUÉ LE VAS A DAR AL GRUPO QUE GANE. Motivo de revisión: '+(d.review_reason||'Debes registrar otra propuesta.');btn.textContent='REGISTRAR OTRO BENEFICIO';setTimeout(()=>{if(!$('#benefitDialog')?.open)openBenefitDialog()},250);}
   else{setBenefitGate(true);saved.textContent='⚠ Para continuar, escribe QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE en tu asignatura.';btn.textContent='REGISTRAR MI BENEFICIO';setTimeout(()=>{if(!$('#benefitDialog')?.open)openBenefitDialog()},250);}
  }catch(e){if(strict)throw e;}
@@ -943,17 +950,37 @@ $('#benefitDialog')?.addEventListener('cancel',e=>{if(benefitGateActive)e.preven
 $('#benefitSaveBtn')?.addEventListener('click',async()=>{
  const st=$('#benefitStatus'),btn=$('#benefitSaveBtn'),benefit=$('#benefitInput').value.trim();
  if(benefit.length<3){st.innerHTML='<span class="error">Escribe qué beneficio le vas a dar al grupo que gane.</span>';return}
+ const normalizedBenefit=benefit.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+ const evasivePatterns=[/^(ninguno|ninguna|nada|no aplica|sin beneficio|sin premio)$/,/(aun|todavia).*no.*(se|lo)/,/lo sigo pensando/,/por definir/,/pendiente/,/despues veo/,/aun no lo considero/];
+ if(evasivePatterns.some(rx=>rx.test(normalizedBenefit))){
+   st.innerHTML='<span class="error">Ese texto todavía no define un beneficio. Escribe uno concreto para el grupo ganador.</span>';
+   return;
+ }
  btn.disabled=true;st.textContent='Guardando…';
  try{
   const d=await rpc('merit_save_my_benefit',{p_token:token,p_benefit:benefit});
   if(!d?.ok)throw new Error(d?.reason||'No se pudo guardar.');
   meritBenefitData.benefit=d.benefit;
-  meritBenefitData.review_status='pending';meritBenefitData.review_reason=null;meritBenefitData.benefit_complete=true;
-  setBenefitGate(false);
-  $('#benefitSavedText').textContent='✓ Beneficio enviado. Ya puedes subir y quitar puntos mientras se revisa: '+d.benefit;
-  $('#benefitOpenBtn').textContent='EDITAR MI BENEFICIO';
-  st.innerHTML='<span class="success">✓ Beneficio guardado. El Profr. Jaime ya puede verlo en Administración.</span>';
-  setTimeout(()=>$('#benefitDialog').close(),900);
+  meritBenefitData.review_status=d.review_status||'pending';
+  meritBenefitData.review_reason=d.review_reason||null;
+  meritBenefitData.benefit_complete=d.benefit_complete===true;
+  const approved=meritBenefitData.review_status==='accepted';
+  setBenefitGate(!approved);
+  if(approved){
+    $('#benefitSavedText').textContent='✓ Beneficio preaprobado automáticamente: '+d.benefit;
+    $('#benefitOpenBtn').textContent='EDITAR MI BENEFICIO';
+    st.innerHTML='<span class="success">✓ Beneficio válido. Ya puedes registrar puntos.</span>';
+    setTimeout(()=>$('#benefitDialog').close(),900);
+  }else if(meritBenefitData.review_status==='rejected'){
+    $('#benefitSavedText').textContent='⚠ Este texto no puede habilitar puntos: '+(meritBenefitData.review_reason||'Registra un beneficio concreto.');
+    $('#benefitOpenBtn').textContent='REGISTRAR OTRO BENEFICIO';
+    st.innerHTML='<span class="error">'+escapeHtml(meritBenefitData.review_reason||'Registra un beneficio concreto para continuar.')+'</span>';
+  }else{
+    $('#benefitSavedText').textContent='⏳ Beneficio pendiente de revisión. Los puntos seguirán bloqueados: '+d.benefit;
+    $('#benefitOpenBtn').textContent='EDITAR PROPUESTA';
+    st.innerHTML='<span class="muted">Beneficio guardado. Requiere revisión del administrador antes de habilitar puntos.</span>';
+    setTimeout(()=>$('#benefitDialog').close(),1200);
+  }
  }catch(e){st.innerHTML='<span class="error">'+escapeHtml(e.message||e)+'</span>'}
  finally{btn.disabled=false}
 });
@@ -1251,9 +1278,9 @@ function captureNotice(message){
 }
 function benefitCaptureNotice(){
  const d=meritBenefitData;
- if(d?.review_status==='pending')return 'Tu beneficio está enviado. Ya puedes subir y quitar puntos mientras el Profr. Jaime lo revisa.';
- if(d?.review_status==='rejected')return 'Tu beneficio fue rechazado: '+(d.review_reason||'Debes indicar qué le darás al grupo ganador')+'. Corrígelo en REGISTRAR OTRO BENEFICIO.';
- return 'Primero escribe QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE en REGISTRAR MI BENEFICIO para continuar.';
+ if(d?.review_status==='pending')return 'Tu beneficio está pendiente de revisión. Los puntos se habilitarán cuando sea aprobado.';
+ if(d?.review_status==='rejected')return 'Tu beneficio necesita corregirse: '+(d.review_reason||'Debes indicar qué le darás al grupo ganador')+'. Registra una propuesta concreta para continuar.';
+ return 'Primero registra QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE para habilitar la asignación de puntos.';
 }
 function openCaptureConfirmation(){
  const dlg=$('#confirmDialog');

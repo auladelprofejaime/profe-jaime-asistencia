@@ -1,8 +1,9 @@
-const CACHE='app-docente-v8-24-97-report-groups';
+const CACHE='app-docente-v8-24-98-report-dialog-groups';
 const APP_CACHE_PREFIX='app-docente-';
 const ROOT_PATH=new URL('./',self.location.href).pathname;
 const LOCAL=[
- './report-group-selector-fix-v1.js?v=1',\n './third-a-current-class-v1.js?v=1',\n './third-a-notebook-setup-v1.js?v=1',\n './third-a-daily-responsibility-v1.js?v=1',
+ './morning-batch-individual-reports-v1.js?v=2',
+ './report-group-selector-fix-v1.js?v=2',\n './third-a-current-class-v1.js?v=1',\n './third-a-notebook-setup-v1.js?v=1',\n './third-a-daily-responsibility-v1.js?v=1',
  './lasalle-logo-official-data.js?v=82476',
  './titular-report-letter-v82470.js?v=82480',
  './portal-access-fast-v82463.js?v=82463',

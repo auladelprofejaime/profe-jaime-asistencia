@@ -1,7 +1,7 @@
-const CACHE='app-docente-v8-24-94-third-a-daily';
+const CACHE='app-docente-v8-24-95-third-a-notebook';
 const APP_CACHE_PREFIX='app-docente-';
 const ROOT_PATH=new URL('./',self.location.href).pathname;
-const LOCAL=[\n './third-a-daily-responsibility-v1.js?v=1',
+const LOCAL=[\n './third-a-notebook-setup-v1.js?v=1',\n './third-a-daily-responsibility-v1.js?v=1',
  './lasalle-logo-official-data.js?v=82476',
  './titular-report-letter-v82470.js?v=82480',
  './portal-access-fast-v82463.js?v=82463',

@@ -17,7 +17,10 @@ async function pages(table,query){
 }
 const inList=xs=>encodeURIComponent('('+xs.map(x=>'"'+String(x).replace(/"/g,'')+'"').join(',')+')');
 function addUI(){
- if($('morningBatchReports'))return;
+ const existing=$('morningBatchReports');
+ const currentShift=$('gridShift')?.value||'';
+ if(existing){existing.style.display=morning(currentShift)?'block':'none';return;}
+ if(!morning(currentShift))return;
  const anchor=$('generateSelectedWeeklyPdf');
  if(!anchor)return;
  const wrap=document.createElement('section');

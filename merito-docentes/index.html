@@ -139,7 +139,17 @@
  <h2 style="margin-bottom:6px">Puntos libres</h2>
  <p><b>Acceso para Orientación, Prefectura, Subdirección, UDEI y Trabajo Social.</b></p>
  <p class="muted">Puede sumar o descontar puntos de acuerdo con lo observado durante la jornada y con su criterio institucional. El límite es de −50 a +50 puntos por movimiento y el motivo es obligatorio.</p>
- <label>Puntos a sumar o descontar<input id="specialPointsAmount" type="number" min="-50" max="50" step="1" inputmode="numeric" placeholder="Ejemplo: -30 o +20"></label>
+ <div style="margin-top:12px">
+  <label style="margin-bottom:8px">Tipo de movimiento</label>
+  <div id="specialPointsSign" class="grid grid2" style="gap:10px">
+    <button type="button" class="secondary active" data-sign="1">＋ SUMAR</button>
+    <button type="button" class="secondary" data-sign="-1">− DESCONTAR</button>
+  </div>
+ </div>
+ <label style="margin-top:12px">Cantidad de puntos
+   <input id="specialPointsAmount" type="number" min="1" max="50" step="1" inputmode="numeric" placeholder="Ejemplo: 20">
+ </label>
+ <p class="muted" style="margin:6px 0 0">Escriba únicamente la cantidad. El signo se aplica con los botones SUMAR o DESCONTAR.</p>
  <label style="margin-top:12px">Motivo<textarea id="specialPointsReason" rows="3" maxlength="300" placeholder="Describa brevemente la situación observada"></textarea></label>
  <button id="specialPointsReviewBtn" class="primary full" type="button" style="margin-top:12px">REVISAR AJUSTE</button>
  <p id="specialPointsStatus" role="status" aria-live="polite"></p>
@@ -307,4 +317,4 @@
  setTimeout(recovery,12100);
 })();
 </script>
-<script defer src="app.js?v=138" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=139" onerror="meritScriptLoadFailed()"></script></body></html>

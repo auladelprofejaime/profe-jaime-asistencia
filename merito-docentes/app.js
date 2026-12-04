@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='137';
+const MERIT_APP_VERSION='139';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -723,7 +723,19 @@ async function loadSpecialPointsAccess(){
  }catch(_){}
  applySpecialPointsMode();maybeShowSpecialPointsNotice();return specialPointsAccess;
 }
-let pendingSpecialMovement=null;
+let pendingSpecialMovement=null,specialPointsSign=1;
+function setSpecialPointsSign(sign){
+ specialPointsSign=Number(sign)===-1?-1:1;
+ document.querySelectorAll('#specialPointsSign button[data-sign]').forEach(b=>{
+   b.classList.toggle('active',Number(b.dataset.sign)===specialPointsSign);
+ });
+ const amount=$('#specialPointsAmount');
+ if(amount)amount.setAttribute('aria-label',(specialPointsSign===1?'Sumar ':'Descontar ')+'puntos');
+}
+document.querySelectorAll('#specialPointsSign button[data-sign]').forEach(b=>{
+ b.addEventListener('click',()=>setSpecialPointsSign(b.dataset.sign));
+});
+setSpecialPointsSign(1);
 function specialStatus(message,isError=false){
  const el=$('#specialPointsStatus');if(!el)return;
  el.textContent=message||'';el.classList.toggle('error',!!isError);el.classList.toggle('success',!!message&&!isError);
@@ -731,8 +743,9 @@ function specialStatus(message,isError=false){
 $('#specialPointsReviewBtn')?.addEventListener('click',()=>{
  if(!specialPointsAccess?.enabled){specialStatus('Este acceso no tiene habilitado el modo especial.',true);return}
  if(!group){specialStatus('Seleccione primero el grado y el grupo.',true);return}
- const raw=$('#specialPointsAmount')?.value.trim()||'',n=Number(raw),reason=$('#specialPointsReason')?.value.trim()||'';
- if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(n)||n===0||n<-50||n>50){specialStatus('Escriba un número entero entre −50 y +50, distinto de cero.',true);return}
+ const raw=$('#specialPointsAmount')?.value.trim()||'',amount=Number(raw),reason=$('#specialPointsReason')?.value.trim()||'';
+ if(!/^\d+$/.test(raw)||!Number.isSafeInteger(amount)||amount<1||amount>50){specialStatus('Escriba una cantidad entera entre 1 y 50.',true);return}
+ const n=specialPointsSign*amount;
  if(!reason){specialStatus('Escriba el motivo del ajuste.',true);return}
  pendingSpecialMovement={points:n,reason};
  $('#specialConfirmSummary').innerHTML='<p><b>Grupo:</b> '+escapeHtml(group)+'</p><p><b>Puntos:</b> '+(n>0?'+'+n:n)+'</p><p><b>Motivo:</b> '+escapeHtml(reason)+'</p><p class="muted">El movimiento quedará registrado a nombre de '+escapeHtml(staff?.display_name||('ID '+staff?.staff_code))+'.</p>';
@@ -753,7 +766,7 @@ $('#specialConfirmSave')?.addEventListener('click',async()=>{
   const wasTraining=!!d.training;
   try{dlg.close()}catch(_){dlg.removeAttribute('open')}
   $('#specialConfirmError').textContent='';
-  $('#specialPointsAmount').value='';$('#specialPointsReason').value='';pendingSpecialMovement=null;
+  $('#specialPointsAmount').value='';$('#specialPointsReason').value='';pendingSpecialMovement=null;setSpecialPointsSign(1);
   specialStatus(wasTraining?'Prueba registrada correctamente. No afectó el ranking.':'Movimiento registrado: '+(payload.points>0?'+'+payload.points:payload.points)+' puntos al grupo '+group+'.');
   if(!wasTraining)loadTeacherRanking().catch(()=>{});
  }catch(e){

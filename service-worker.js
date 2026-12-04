@@ -1,7 +1,7 @@
-const CACHE='app-docente-v8-24-93-hide-evaluated-pending';
+const CACHE='app-docente-v8-24-94-third-a-daily';
 const APP_CACHE_PREFIX='app-docente-';
 const ROOT_PATH=new URL('./',self.location.href).pathname;
-const LOCAL=[
+const LOCAL=[\n './third-a-daily-responsibility-v1.js?v=1',
  './lasalle-logo-official-data.js?v=82476',
  './titular-report-letter-v82470.js?v=82480',
  './portal-access-fast-v82463.js?v=82463',

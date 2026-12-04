@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='139';
+const MERIT_APP_VERSION='140';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -692,6 +692,7 @@ function configureMeritPoints(){
  const legacy=$('#unlimitedMeritPoints');if(legacy)legacy.remove();
 }
 function applySpecialPointsMode(){
+ bindSpecialPointsSignButtons();
  const enabled=!!specialPointsAccess?.enabled;
  const exclusive=enabled&&specialPointsAccess?.mode==='exclusive';
  document.body.classList.toggle('merit-special-exclusive',exclusive);
@@ -727,15 +728,25 @@ let pendingSpecialMovement=null,specialPointsSign=1;
 function setSpecialPointsSign(sign){
  specialPointsSign=Number(sign)===-1?-1:1;
  document.querySelectorAll('#specialPointsSign button[data-sign]').forEach(b=>{
-   b.classList.toggle('active',Number(b.dataset.sign)===specialPointsSign);
+   const active=Number(b.dataset.sign)===specialPointsSign;
+   b.classList.toggle('active',active);
+   b.setAttribute('aria-pressed',active?'true':'false');
  });
  const amount=$('#specialPointsAmount');
  if(amount)amount.setAttribute('aria-label',(specialPointsSign===1?'Sumar ':'Descontar ')+'puntos');
 }
-document.querySelectorAll('#specialPointsSign button[data-sign]').forEach(b=>{
- b.addEventListener('click',()=>setSpecialPointsSign(b.dataset.sign));
-});
-setSpecialPointsSign(1);
+function bindSpecialPointsSignButtons(){
+ document.querySelectorAll('#specialPointsSign button[data-sign]').forEach(b=>{
+   if(b.dataset.boundSign==='1')return;
+   b.dataset.boundSign='1';
+   b.addEventListener('click',e=>{
+     e.preventDefault();
+     setSpecialPointsSign(b.dataset.sign);
+     specialStatus(specialPointsSign===1?'Modo seleccionado: SUMAR puntos.':'Modo seleccionado: DESCONTAR puntos.');
+   });
+ });
+ setSpecialPointsSign(specialPointsSign);
+}
 function specialStatus(message,isError=false){
  const el=$('#specialPointsStatus');if(!el)return;
  el.textContent=message||'';el.classList.toggle('error',!!isError);el.classList.toggle('success',!!message&&!isError);

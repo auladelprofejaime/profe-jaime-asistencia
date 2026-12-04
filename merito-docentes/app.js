@@ -15,7 +15,7 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='141';
+const MERIT_APP_VERSION='142';
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -827,7 +827,7 @@ function showCapture(){
    pending?.classList.add('hidden');workspace?.classList.remove('hidden');
    $('#staffName').textContent=staff?.display_name||('ID '+(staff?.staff_code||''));
    $('#staffRole').textContent=mode==='trial'?'Acceso de prueba · Consejo Técnico':(staff?.subject_area||roleLabel(staff?.role_type));$('#staffIdVisible').textContent='ID: '+(staff?.staff_code||'—');
-   setupNewMeritMode();restoreMeritUpdateDraft();checkSystemReady();updateOfflineUI();refreshTieVotes();loadMonthlyBenefit().finally(()=>maybeShowWelcome());loadTeacherRanking();loadTeacherNotice();setTimeout(ensureNotificationGate,121);
+   setupNewMeritMode();restoreMeritUpdateDraft();checkSystemReady();updateOfflineUI();refreshTieVotes();loadMonthlyBenefit().finally(()=>{openBenefitParticipationDialog();maybeShowWelcome()});loadTeacherRanking();loadTeacherNotice();setTimeout(ensureNotificationGate,121);
  }
 }
 
@@ -939,6 +939,73 @@ function setBenefitGate(active){
  const reason=$('#reason');if(reason)reason.disabled=benefitGateActive;
  const cancel=$('#benefitCancelBtn');if(cancel)cancel.classList.toggle('hidden',benefitGateActive);
 }
+
+function benefitNoticeKey(){
+ const pid=meritBenefitData?.period?.id||'none';
+ return 'meritBenefitParticipationNoticeV1:'+(staff?.staff_code||staff?.id||'unknown')+':'+pid;
+}
+function closeBenefitParticipationDialog(){
+ const dlg=$('#benefitParticipationDialog');if(!dlg)return;
+ try{if(dlg.open)dlg.close()}catch(_){dlg.removeAttribute('open')}
+}
+function openBenefitParticipationDialog(){
+ const dlg=$('#benefitParticipationDialog');
+ if(!dlg||benefitExemptClient()||meritBenefitData?.benefit_required===false||!meritBenefitData?.period)return;
+ const key=benefitNoticeKey();
+ if(localStorage.getItem(key)==='1')return;
+ if(document.querySelector('dialog[open]')){setTimeout(openBenefitParticipationDialog,350);return}
+ const st=$('#benefitNoticeStatus');if(st)st.textContent='';
+ try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}
+}
+function markBenefitParticipationNoticeSeen(){
+ try{localStorage.setItem(benefitNoticeKey(),'1')}catch(_){}
+}
+async function savePendingBenefitFromNotice(){
+ const st=$('#benefitNoticeStatus'),btn=$('#benefitNoticeLaterBtn');
+ if(btn)btn.disabled=true;if(st)st.textContent='Guardando…';
+ try{
+  const d=await rpc('merit_save_my_benefit',{p_token:token,p_benefit:'Aún no lo he definido'});
+  if(!d?.ok)throw new Error(d?.reason||'No se pudo guardar.');
+  meritBenefitData.benefit=d.benefit;
+  meritBenefitData.review_status=d.review_status||'pending';
+  meritBenefitData.review_reason=d.review_reason||null;
+  meritBenefitData.benefit_complete=d.benefit_complete===true;
+  setBenefitGate(meritBenefitData.review_status==='rejected');
+  markBenefitParticipationNoticeSeen();
+  closeBenefitParticipationDialog();
+  const saved=$('#benefitSavedText'),open=$('#benefitOpenBtn');
+  if(saved)saved.textContent='⏳ Beneficio aún por definir. Puedes registrar puntos, pero recuerda concretarlo antes del cierre del periodo.';
+  if(open)open.textContent='DEFINIR MI BENEFICIO';
+  schedulePendingBenefitReminder(45000);
+ }catch(e){if(st)st.innerHTML='<span class="error">'+escapeHtml(e.message||e)+'</span>'}
+ finally{if(btn)btn.disabled=false}
+}
+function bindBenefitParticipationNotice(){
+ const dlg=$('#benefitParticipationDialog');if(!dlg||dlg.dataset.bound==='1')return;
+ dlg.dataset.bound='1';
+ dlg.addEventListener('cancel',e=>e.preventDefault());
+ const registered=$('#benefitNoticeRegisteredBtn');
+ const later=$('#benefitNoticeLaterBtn');
+ const assign=$('#benefitNoticeAssignBtn');
+ if(registered)registered.addEventListener('click',async()=>{
+   const st=$('#benefitNoticeStatus');if(st)st.textContent='Verificando…';
+   try{
+     await loadMonthlyBenefit({strict:true});
+     const ok=!!meritBenefitData?.benefit && !['missing','rejected'].includes(meritBenefitData?.review_status);
+     if(ok){
+       markBenefitParticipationNoticeSeen();closeBenefitParticipationDialog();
+       if(meritBenefitData.review_status==='pending')schedulePendingBenefitReminder(45000);
+     }else{
+       if(st)st.innerHTML='<span class="error">Aún no aparece un beneficio registrado. Puedes asignarlo ahora o indicar que todavía no lo has definido.</span>';
+     }
+   }catch(e){if(st)st.innerHTML='<span class="error">'+escapeHtml(e.message||e)+'</span>'}
+ });
+ if(later)later.addEventListener('click',savePendingBenefitFromNotice);
+ if(assign)assign.addEventListener('click',()=>{
+   markBenefitParticipationNoticeSeen();closeBenefitParticipationDialog();setTimeout(openBenefitDialog,120);
+ });
+}
+bindBenefitParticipationNotice();
 async function loadMonthlyBenefit({strict=false}={}){
  if(!token||!navigator.onLine||!staff?.confirmed||staff?.is_placeholder)return;
  try{
@@ -952,8 +1019,8 @@ async function loadMonthlyBenefit({strict=false}={}){
   $('#benefitCardText').textContent='Escribe QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE durante '+d.period.label+'. Debe ser el premio o apoyo que tú otorgarás en tu asignatura.';
   if(d.benefit&&d.review_status==='accepted'){setBenefitGate(false);saved.textContent='✓ Beneficio aceptado: '+d.benefit;btn.textContent='EDITAR MI BENEFICIO';}
   else if(d.benefit&&d.review_status==='pending'){setBenefitGate(false);saved.textContent='⏳ Beneficio aún por definir: '+d.benefit+'. Puedes registrar puntos, pero la aplicación seguirá recordándote que debes concretarlo.';btn.textContent='DEFINIR MI BENEFICIO';schedulePendingBenefitReminder(1200);}
-  else if(d.benefit&&d.review_status==='rejected'){setBenefitGate(true);saved.textContent='⚠ Tu propuesta debe explicar QUÉ LE VAS A DAR AL GRUPO QUE GANE. Motivo de revisión: '+(d.review_reason||'Debes registrar otra propuesta.');btn.textContent='REGISTRAR OTRO BENEFICIO';setTimeout(()=>{if(!$('#benefitDialog')?.open)openBenefitDialog()},250);}
-  else{setBenefitGate(true);saved.textContent='⚠ Para continuar, escribe QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE en tu asignatura.';btn.textContent='REGISTRAR MI BENEFICIO';setTimeout(()=>{if(!$('#benefitDialog')?.open)openBenefitDialog()},250);}
+  else if(d.benefit&&d.review_status==='rejected'){setBenefitGate(true);saved.textContent='⚠ Tu respuesta indica que no habrá beneficio. Para registrar puntos, asigna uno o selecciona que aún no lo has definido.';btn.textContent='REGISTRAR MI BENEFICIO';}
+  else{setBenefitGate(true);saved.textContent='⚠ Aún no has registrado tu beneficio para el grupo ganador.';btn.textContent='REGISTRAR MI BENEFICIO';}
  }catch(e){if(strict)throw e;}
 }
 async function maybeShowWelcome(){
@@ -1003,6 +1070,7 @@ $('#benefitSaveBtn')?.addEventListener('click',async()=>{
   meritBenefitData.review_status=d.review_status||'pending';
   meritBenefitData.review_reason=d.review_reason||null;
   meritBenefitData.benefit_complete=d.benefit_complete===true;
+  markBenefitParticipationNoticeSeen();
   const approved=meritBenefitData.review_status==='accepted';
   const blocked=meritBenefitData.review_status==='rejected';
   setBenefitGate(blocked);

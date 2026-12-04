@@ -277,6 +277,19 @@
   <div class="actions"><button id="movementReviewCancel" class="secondary" type="button">Cancelar</button><button id="movementReviewSend" class="primary" type="button">ENVIAR AL COMITÉ</button></div>
   <p id="movementReviewStatus"></p>
 </div></dialog>
+
+<dialog id="benefitParticipationDialog"><div class="dialogbody">
+ <div style="font-size:2rem">🏆</div>
+ <h2>Participación en Mérito Gabino A. Palma</h2>
+ <p>Para mantener una participación justa, recuerda que todo docente que asigne o descuente puntos también debe comprometerse a otorgar un beneficio al grupo ganador.</p>
+ <p class="muted">Si aún no lo has definido, podrás hacerlo después; deberá quedar registrado antes del cierre del periodo para que tus movimientos sean considerados.</p>
+ <div class="actions" style="display:grid;grid-template-columns:1fr;gap:8px">
+  <button id="benefitNoticeRegisteredBtn" class="secondary" type="button">YA REGISTRÉ MI BENEFICIO</button>
+  <button id="benefitNoticeLaterBtn" class="secondary" type="button">AÚN NO LO HE DEFINIDO</button>
+  <button id="benefitNoticeAssignBtn" class="primary" type="button">ASIGNAR MI BENEFICIO AHORA</button>
+ </div>
+ <p id="benefitNoticeStatus"></p>
+</div></dialog>
 <dialog id="benefitDialog"><div class="dialogbody">
  <div style="font-size:2rem">🎁✨</div><h2 id="benefitDialogTitle">¿QUÉ LE VAS A DAR AL GRUPO QUE GANE?</h2>
  <p><b>ESCRIBE QUÉ BENEFICIO LE VAS A DAR AL GRUPO QUE GANE.</b></p><p>Debes indicar el premio o apoyo que tú le otorgarás al grupo ganador en tu asignatura.</p><p class="muted">Aquí se registra tu beneficio para el ganador. Las faltas de uniforme, conducta y otras incidencias se registran en el apartado de puntos.</p>
@@ -317,4 +330,4 @@
  setTimeout(recovery,12100);
 })();
 </script>
-<script defer src="app.js?v=141" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=142" onerror="meritScriptLoadFailed()"></script></body></html>

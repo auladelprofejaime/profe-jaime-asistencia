@@ -7,10 +7,18 @@ const check=sid=>data.checks.find(x=>x.student_id===sid)||{student_id:sid,task_n
 function status(t,bad=false){const e=$('#s3dStatus');if(e){e.textContent=t||'';e.className=bad?'message bad':'message'}}
 function messageFor(s,e){
  const missing=[];
- if(e.missing_task)missing.push('no anotó la tarea correspondiente en su cuaderno');
- if(e.missing_reflection)missing.push('no realizó y/o no presentó firmada la reflexión del día');
- const detail=missing.length===2?'no anotó la tarea correspondiente en su cuaderno y tampoco realizó o presentó firmada la reflexión del día':missing[0];
- return ['Buen día.','Le informo que el día '+$('#s3dDate').value+', '+s.name+' '+detail+'.','Este aviso tiene la finalidad de mantenerle informado sobre el seguimiento diario del alumno. Le agradezco su apoyo para reforzar el cumplimiento de estas responsabilidades.','Agradezco su atención.','Profe Jaime'].join('\n\n');
+ if(e.missing_task)missing.push('no presentó/entregó para revisión su cuaderno de tareas');
+ if(e.missing_reflection)missing.push('no presentó/entregó para revisión su cuaderno de tutoría con la reflexión correspondiente');
+ const detail=missing.length===2
+  ? 'no presentó/entregó para revisión su cuaderno de tareas ni su cuaderno de tutoría con la reflexión correspondiente'
+  : missing[0];
+ return [
+  'Buen día.',
+  'Le informo que el día '+$('#s3dDate').value+', '+s.name+' '+detail+'. Esto puede deberse a que no traía el cuaderno o a que no lo entregó al momento de la revisión.',
+  'Le solicito de manera atenta su apoyo para dar seguimiento en casa y verificar que cuente con sus cuadernos y los presente cuando se realice la revisión.',
+  'Agradezco su atención.',
+  'Profe Jaime'
+ ].join('\n\n');
 }
 function render(){
  const closed=data.session?.status==='closed';

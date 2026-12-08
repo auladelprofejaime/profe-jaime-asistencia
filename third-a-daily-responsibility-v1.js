@@ -68,14 +68,46 @@ async function toggle(id,field){
  catch(e){status('No se guardó: '+(e.message||e),true)}finally{busy=false;render()}
 }
 async function closeDay(){
- if(busy)return;const missing=data.roster.filter(s=>{const c=check(s.id);return !c.task_noted||!c.reflection_done});
- if(!confirm('Cerrar la revisión de '+$('#s3dDate').value+'?\n\nSe prepararán '+missing.length+' aviso(s) según los incumplimientos registrados. Después ya no se podrán escanear alumnos hasta reabrir.'))return;
+ if(busy)return;
+ const date=$('#s3dDate').value;
+ const rosterIds=new Set(data.roster.map(s=>String(s.id)));
+ const localAttendance=(await all('attendance')).filter(a=>
+   a.date===date &&
+   rosterIds.has(String(a.studentId)) &&
+   String(a.shift||'').toLowerCase().includes('vespertino') &&
+   String(a.group||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase()==='3A'
+ );
+ if(!localAttendance.length){
+   status('Antes de cerrar, registra o finaliza la asistencia de 3.º A para esta fecha. Así se evitarán avisos a alumnos que no asistieron.',true);
+   return;
+ }
+ const attendanceMap=new Map(localAttendance.map(a=>[String(a.studentId),String(a.status||'')]));
+ const presentCount=data.roster.filter(s=>/^(Presente|Retardo)$/i.test(attendanceMap.get(String(s.id))||'')).length;
+ const absentCount=data.roster.filter(s=>/^Falta$/i.test(attendanceMap.get(String(s.id))||'')).length;
+ const unconfirmedCount=data.roster.length-presentCount-absentCount;
+ const missing=data.roster.filter(s=>{
+   if(!/^(Presente|Retardo)$/i.test(attendanceMap.get(String(s.id))||''))return false;
+   const c=check(s.id);return !c.task_noted||!c.reflection_done;
+ });
+ if(!confirm(
+   'Cerrar la revisión de '+date+'?\n\n'+
+   'Se prepararán '+missing.length+' aviso(s) únicamente para alumnos con asistencia o retardo registrados.\n'+
+   'Faltas: '+absentCount+' · Sin asistencia confirmada: '+unconfirmedCount+'.\n\n'+
+   'Después ya no se podrán escanear alumnos hasta reabrir.'
+ ))return;
  busy=true;
  try{
-  await window.ProfeSupabase.rpc('teacher_third_a_daily_close',{p_date:$('#s3dDate').value});
+  const rows=localAttendance.map(a=>({
+    student_id:String(a.studentId),
+    attendance_date:a.date,
+    status:a.status||'Presente',
+    notes:a.notes||null
+  }));
+  await window.ProfeSupabase.upsert('attendance',rows,'student_id,attendance_date');
+  await window.ProfeSupabase.rpc('teacher_third_a_daily_close',{p_date:date});
   busy=false;
   await load();
-  status('✓ Revisión cerrada. Avisos preparados para los alumnos con incumplimientos.');
+  status('✓ Revisión cerrada. Avisos preparados sólo para alumnos con asistencia confirmada.');
  }catch(e){busy=false;status('No se pudo cerrar: '+(e.message||e),true)}
  finally{busy=false}
 }

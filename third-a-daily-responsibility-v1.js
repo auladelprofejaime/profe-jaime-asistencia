@@ -136,7 +136,7 @@ function build(){
  #s3dCard .s3d-email{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #eee}.s3d-email a{white-space:nowrap}
  @media(max-width:650px){#s3dCard .s3d-row{grid-template-columns:1fr 1fr}.s3d-row>div{grid-column:1/-1}#s3dCard .s3d-scan{grid-template-columns:1fr}.s3d-email{align-items:flex-start!important;flex-direction:column}}
  </style>
- <div class="s3d-top"><div><span class="eyebrow">3.º A · TITULARIDAD</span><h2>Revisión diaria</h2><p class="hint">Escanea a quienes sí anotaron la tarea y a quienes sí realizaron/presentaron firmada la reflexión.</p></div><span id="s3dSessionBadge" class="s3d-badge open">Revisión abierta</span></div>
+ <div class="s3d-top"><div><span class="eyebrow">3.º A · TITULARIDAD</span><h2>Revisión diaria</h2><p class="hint">Escanea a quienes sí anotaron la tarea y a quienes sí realizaron/presentaron firmada la reflexión. La asistencia se consultará únicamente al cerrar la revisión del día.</p></div><span id="s3dSessionBadge" class="s3d-badge open">Revisión abierta</span></div>
  <label>Fecha<input type="date" id="s3dDate"></label>
  <div class="s3d-stats"><div class="s3d-stat"><small>Anotaron tarea</small><b id="s3dTaskCount">0/0</b></div><div class="s3d-stat"><small>Reflexión realizada/firmada</small><b id="s3dReflectionCount">0/0</b></div></div>
  <div class="s3d-modes"><button id="s3dModeTask" class="s3d-mode active" type="button">Escanear: anotó tarea</button><button id="s3dModeReflection" class="s3d-mode" type="button">Escanear: reflexión</button></div>

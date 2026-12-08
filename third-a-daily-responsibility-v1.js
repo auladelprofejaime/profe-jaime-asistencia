@@ -62,11 +62,25 @@ async function toggle(id,field){
 async function closeDay(){
  if(busy)return;const missing=data.roster.filter(s=>{const c=check(s.id);return !c.task_noted||!c.reflection_done});
  if(!confirm('Cerrar la revisión de '+$('#s3dDate').value+'?\n\nSe prepararán '+missing.length+' aviso(s) según los incumplimientos registrados. Después ya no se podrán escanear alumnos hasta reabrir.'))return;
- busy=true;try{await window.ProfeSupabase.rpc('teacher_third_a_daily_close',{p_date:$('#s3dDate').value});await load();status('✓ Revisión cerrada. Avisos preparados para los alumnos con incumplimientos.')}catch(e){status('No se pudo cerrar: '+(e.message||e),true)}finally{busy=false}
+ busy=true;
+ try{
+  await window.ProfeSupabase.rpc('teacher_third_a_daily_close',{p_date:$('#s3dDate').value});
+  busy=false;
+  await load();
+  status('✓ Revisión cerrada. Avisos preparados para los alumnos con incumplimientos.');
+ }catch(e){busy=false;status('No se pudo cerrar: '+(e.message||e),true)}
+ finally{busy=false}
 }
 async function reopen(){
  if(busy||!confirm('¿Reabrir la revisión? Podrás corregir los registros antes de preparar nuevamente los avisos.'))return;
- busy=true;try{await window.ProfeSupabase.rpc('teacher_third_a_daily_reopen',{p_date:$('#s3dDate').value});await load();status('Revisión reabierta.')}catch(e){status('No se pudo reabrir: '+(e.message||e),true)}finally{busy=false}
+ busy=true;
+ try{
+  await window.ProfeSupabase.rpc('teacher_third_a_daily_reopen',{p_date:$('#s3dDate').value});
+  busy=false;
+  await load();
+  status('Revisión reabierta.');
+ }catch(e){busy=false;status('No se pudo reabrir: '+(e.message||e),true)}
+ finally{busy=false}
 }
 function build(){
  const root=$('#titular');if(!root||$('#s3dCard'))return;

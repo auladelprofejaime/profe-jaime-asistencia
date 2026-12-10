@@ -169,27 +169,46 @@ function installClassroomStyles(){
  const style=document.createElement('style');
  style.id='classroomIntegrationStyles';
  style.textContent=`
-  #classroomPanel{max-width:100%;overflow:hidden;box-sizing:border-box}
+  #act-manage{min-width:0!important;max-width:100%!important;overflow-x:hidden!important}
+  #classroomPanel{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+    contain:inline-size;
+  }
+  #classroomPanel *{min-width:0!important;max-width:100%;box-sizing:border-box}
   #classroomPanel .section{gap:12px;align-items:flex-start;flex-wrap:wrap}
-  #classroomPanel .actions{flex-wrap:wrap}
+  #classroomPanel .actions{display:flex;gap:8px;flex-wrap:wrap;max-width:100%}
   #classroomMappings{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
+    display:flex!important;
+    flex-direction:column!important;
     gap:12px;
-    width:100%;
-    max-width:100%;
-    box-sizing:border-box;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow:hidden!important;
   }
-  #classroomMappings label{min-width:0;width:100%;box-sizing:border-box}
+  #classroomMappings label{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow:hidden!important;
+  }
   #classroomMappings select{
-    width:100%;
-    max-width:100%;
-    min-width:0;
-    box-sizing:border-box;
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
   }
-  #classroomConnect,#classroomPublishExisting{max-width:100%;white-space:normal}
-  @media (max-width:760px){
-    #classroomMappings{grid-template-columns:1fr}
+  #classroomConnect,#classroomPublishExisting{
+    width:auto!important;
+    max-width:100%!important;
+    white-space:normal!important;
   }
  `;
  document.head.appendChild(style);

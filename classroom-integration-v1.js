@@ -164,7 +164,39 @@ async function connect(){
  }finally{busy=false;if(b)b.disabled=false;}
 }
 
+function installClassroomStyles(){
+ if(document.getElementById('classroomIntegrationStyles'))return;
+ const style=document.createElement('style');
+ style.id='classroomIntegrationStyles';
+ style.textContent=`
+  #classroomPanel{max-width:100%;overflow:hidden;box-sizing:border-box}
+  #classroomPanel .section{gap:12px;align-items:flex-start;flex-wrap:wrap}
+  #classroomPanel .actions{flex-wrap:wrap}
+  #classroomMappings{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+    width:100%;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  #classroomMappings label{min-width:0;width:100%;box-sizing:border-box}
+  #classroomMappings select{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    box-sizing:border-box;
+  }
+  #classroomConnect,#classroomPublishExisting{max-width:100%;white-space:normal}
+  @media (max-width:760px){
+    #classroomMappings{grid-template-columns:1fr}
+  }
+ `;
+ document.head.appendChild(style);
+}
+
 function insertPanel(){
+ installClassroomStyles();
  if(document.getElementById('classroomPanel'))return;
  const manage=document.getElementById('act-manage');
  if(!manage)return;
@@ -175,7 +207,7 @@ function insertPanel(){
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
   '<p class="hint">Publica actividades de la App Docente y después envía las calificaciones 10/0 a Classroom. Matutino no se modifica.</p></div>'+
   '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar actividades existentes</button></div></div>'+
-  '<div id="classroomMappings" class="grid4"></div>'+
+  '<div id="classroomMappings"></div>'+
   '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p>';
  const form=document.getElementById('activityForm');
  manage.insertBefore(panel,form);

@@ -797,6 +797,7 @@ function portalDate(v){
 function familyActivityState(a,r){
  const mode=a.evaluationMode||'delivery';
  const isSeptemberExam=String(a?.name||'').trim().toLowerCase()==='examen mensual (septiembre)';
+ const isGrinchWhiteSheets=String(a?.id||'')==='e73e27e2-bb93-4df1-aacb-6a2919dc03e7';
  if(isSeptemberExam&&mode==='numeric'){
    if(typeof r?.score==='number')return {label:'Calificada',cls:'ok'};
    return {label:'Pendiente de calificación',cls:'warn'};
@@ -804,6 +805,7 @@ function familyActivityState(a,r){
  if(mode==='numeric'&&typeof r?.score==='number')return {label:'Entregada',cls:'ok'};
  if(r?.status==='yes')return {label:'Entregada',cls:'ok'};
  if(r?.status==='no')return {label:'No entregada',cls:'bad'};
+ if(isGrinchWhiteSheets)return {label:'Pendiente de entrega/revisión',cls:'warn'};
  return {label:'Pendiente',cls:'warn'};
 }
 

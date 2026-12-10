@@ -158,7 +158,7 @@ async function connect(){
   renderMappings();
   if(b)b.textContent='Classroom conectado';
   setStatus('Conectado. Vincula cada grupo vespertino con su clase de Classroom.');
-  await enhanceActivityRows();
+  enhanceActivityRows().catch(e=>console.warn('Classroom activity buttons',e));
  }catch(e){
   console.error(e);setStatus(e.message||String(e),true);
  }finally{busy=false;if(b)b.disabled=false;}
@@ -312,7 +312,10 @@ async function allExistingEveningActivities(){
 }
 
 async function publishExistingActivities(){
- if(busy)return;
+ if(busy){
+  setStatus('Classroom todavía está terminando la conexión. Intenta de nuevo en un momento.',true);
+  return;
+ }
  busy=true;
  const button=document.getElementById('classroomPublishExisting');
  if(button)button.disabled=true;
@@ -323,9 +326,11 @@ async function publishExistingActivities(){
    await listCourses();
    renderMappings();
   }
+  setStatus('Buscando actividades vespertinas existentes…');
   const activities=await allExistingEveningActivities();
   const publishable=activities.filter(a=>activityGroups(a).some(g=>config.groups?.[g]));
-  if(!publishable.length)throw new Error('No hay actividades vespertinas con grupos vinculados a Classroom.');
+  if(!publishable.length)throw new Error('No encontré actividades vespertinas de grupos vinculados a Classroom.');
+  setStatus('Encontré '+publishable.length+' actividad(es). Comenzando publicación…');
   let created=0,already=0,failed=0;
   for(const a of publishable){
    try{

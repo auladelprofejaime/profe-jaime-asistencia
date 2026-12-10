@@ -1,0 +1,407 @@
+/* Google Classroom integration for Vespertino only.
+   OAuth token stays in memory. No client secret is used or stored. */
+(function(){
+'use strict';
+
+const CLIENT_ID='390372909996-smcd4i972ct5lsnlbm26mev2u6aru9u2.apps.googleusercontent.com';
+const SCOPES=[
+ 'https://www.googleapis.com/auth/classroom.courses.readonly',
+ 'https://www.googleapis.com/auth/classroom.rosters.readonly',
+ 'https://www.googleapis.com/auth/classroom.coursework.students',
+ 'https://www.googleapis.com/auth/classroom.profile.emails'
+].join(' ');
+const SETTINGS_ID='classroom_integration_v1';
+const LOCAL_KEY='profeJaimeClassroomIntegrationV1';
+const EVENING_GROUPS=['1C','3A','3B','3C'];
+
+let tokenClient=null;
+let accessToken='';
+let tokenExpiresAt=0;
+let courses=[];
+let config={groups:{},published:{}};
+let busy=false;
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v??'').trim();
+const low=v=>norm(v).toLowerCase();
+
+function setStatus(text,bad=false){
+ const el=document.getElementById('classroomStatus');
+ if(el){el.textContent=text;el.className=bad?'message bad':'hint';}
+}
+
+function loadLocal(){
+ try{
+  const x=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');
+  if(x&&typeof x==='object')config={groups:x.groups||{},published:x.published||{}};
+ }catch(_){}
+}
+async function loadRemote(){
+ loadLocal();
+ try{
+  if(!window.ProfeSupabase)return;
+  const rows=await ProfeSupabase.select('app_settings','select=id,data&id=eq.'+encodeURIComponent(SETTINGS_ID));
+  const d=rows?.[0]?.data;
+  if(d&&typeof d==='object')config={groups:d.groups||{},published:d.published||{}};
+ }catch(e){console.warn('Classroom settings read',e);}
+}
+async function saveConfig(){
+ localStorage.setItem(LOCAL_KEY,JSON.stringify(config));
+ try{
+  if(window.ProfeSupabase){
+   await ProfeSupabase.upsert('app_settings',{id:SETTINGS_ID,data:config},'id');
+  }
+ }catch(e){console.warn('Classroom settings save',e);}
+}
+
+function ensureGoogleScript(){
+ return new Promise((resolve,reject)=>{
+  if(window.google?.accounts?.oauth2){resolve();return;}
+  let s=document.querySelector('script[data-classroom-gis]');
+  if(s){
+   s.addEventListener('load',resolve,{once:true});
+   s.addEventListener('error',()=>reject(new Error('No se pudo cargar Google Identity Services.')),{once:true});
+   return;
+  }
+  s=document.createElement('script');
+  s.src='https://accounts.google.com/gsi/client';
+  s.async=true;s.defer=true;s.dataset.classroomGis='1';
+  s.onload=resolve;
+  s.onerror=()=>reject(new Error('No se pudo cargar Google Identity Services.'));
+  document.head.appendChild(s);
+ });
+}
+
+async function initGoogle(){
+ await ensureGoogleScript();
+ if(tokenClient)return;
+ tokenClient=google.accounts.oauth2.initTokenClient({
+  client_id:CLIENT_ID,
+  scope:SCOPES,
+  callback:()=>{}
+ });
+}
+
+function tokenValid(){
+ return !!accessToken && Date.now()<tokenExpiresAt-60000;
+}
+
+async function authorize(forceConsent=false){
+ await initGoogle();
+ if(tokenValid())return accessToken;
+ return new Promise((resolve,reject)=>{
+  tokenClient.callback=resp=>{
+   if(resp?.error){reject(new Error(resp.error_description||resp.error));return;}
+   accessToken=resp.access_token||'';
+   tokenExpiresAt=Date.now()+Number(resp.expires_in||3600)*1000;
+   if(!accessToken){reject(new Error('Google no devolvió un token de acceso.'));return;}
+   resolve(accessToken);
+  };
+  tokenClient.error_callback=err=>reject(new Error(err?.message||err?.type||'No se pudo abrir la autorización de Google.'));
+  tokenClient.requestAccessToken({prompt:forceConsent?'consent':''});
+ });
+}
+
+async function api(path,options={}){
+ const token=await authorize(false);
+ const res=await fetch('https://classroom.googleapis.com/v1'+path,{
+  ...options,
+  headers:{
+   'Authorization':'Bearer '+token,
+   'Content-Type':'application/json',
+   ...(options.headers||{})
+  }
+ });
+ const text=await res.text();
+ let data={};try{data=text?JSON.parse(text):{}}catch(_){data={raw:text};}
+ if(!res.ok){
+  if(res.status===401){accessToken='';tokenExpiresAt=0;}
+  const msg=data?.error?.message||('Google Classroom respondió '+res.status);
+  throw new Error(msg);
+ }
+ return data;
+}
+
+async function listCourses(){
+ const data=await api('/courses?teacherId=me&courseStates=ACTIVE&pageSize=100');
+ courses=(data.courses||[]).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es',{numeric:true}));
+ return courses;
+}
+
+function courseOptions(selected){
+ return '<option value="">Sin vincular</option>'+courses.map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(selected)?'selected':'')+'>'+esc(c.name)+(c.section?' · '+esc(c.section):'')+'</option>').join('');
+}
+
+function renderMappings(){
+ const box=document.getElementById('classroomMappings');
+ if(!box)return;
+ box.innerHTML=EVENING_GROUPS.map(g=>'<label>'+esc(g)+'<select data-classroom-group="'+esc(g)+'">'+courseOptions(config.groups?.[g])+'</select></label>').join('');
+ box.querySelectorAll('[data-classroom-group]').forEach(sel=>{
+  sel.onchange=async()=>{
+   config.groups[sel.dataset.classroomGroup]=sel.value||'';
+   await saveConfig();
+   setStatus('Vínculo de '+sel.dataset.classroomGroup+' guardado.');
+  };
+ });
+}
+
+async function connect(){
+ if(busy)return;
+ busy=true;
+ const b=document.getElementById('classroomConnect');
+ if(b)b.disabled=true;
+ try{
+  setStatus('Abriendo autorización de Google…');
+  await authorize(true);
+  setStatus('Consultando tus clases de Classroom…');
+  await listCourses();
+  renderMappings();
+  if(b)b.textContent='Classroom conectado';
+  setStatus('Conectado. Vincula cada grupo vespertino con su clase de Classroom.');
+  await enhanceActivityRows();
+ }catch(e){
+  console.error(e);setStatus(e.message||String(e),true);
+ }finally{busy=false;if(b)b.disabled=false;}
+}
+
+function insertPanel(){
+ if(document.getElementById('classroomPanel'))return;
+ const manage=document.getElementById('act-manage');
+ if(!manage)return;
+ const panel=document.createElement('div');
+ panel.id='classroomPanel';
+ panel.className='card';
+ panel.innerHTML=
+  '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
+  '<p class="hint">Publica actividades de la App Docente y después envía las calificaciones 10/0 a Classroom. Matutino no se modifica.</p></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button></div></div>'+
+  '<div id="classroomMappings" class="grid4"></div>'+
+  '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p>';
+ const form=document.getElementById('activityForm');
+ manage.insertBefore(panel,form);
+ document.getElementById('classroomConnect').onclick=connect;
+ renderMappings();
+}
+
+function activityGroups(a){
+ const arr=Array.isArray(a.groups)?a.groups:(a.group?[a.group]:[]);
+ return [...new Set(arr.map(norm).filter(Boolean))];
+}
+
+async function getActivity(id){
+ if(window.ProfeSupabase){
+  const rows=await ProfeSupabase.select('activities','select=*&id=eq.'+encodeURIComponent(id));
+  if(rows?.length){
+   const r=rows[0],d=r.data||{};
+   return {...d,id:String(r.id),name:r.title??d.name,shift:r.shift??d.shift,group:r.group_name??d.group,
+    groups:d.groups?.length?d.groups:[r.group_name??d.group].filter(Boolean),
+    date:r.activity_date??d.date,dueDate:r.due_date??d.dueDate,
+    evaluationMode:r.evaluation_type||d.evaluationMode||'delivery'};
+  }
+ }
+ return (await all('activities')).find(x=>String(x.id)===String(id));
+}
+
+function dueDateObject(value){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));
+ if(!m)return undefined;
+ return {year:Number(m[1]),month:Number(m[2]),day:Number(m[3])};
+}
+
+async function createCourseWork(courseId,a){
+ const body={
+  title:String(a.name||'Actividad').slice(0,3000),
+  description:'Actividad publicada desde App Docente.',
+  workType:'ASSIGNMENT',
+  state:'PUBLISHED',
+  maxPoints:10
+ };
+ const due=dueDateObject(a.dueDate);
+ if(due)body.dueDate=due;
+ return api('/courses/'+encodeURIComponent(courseId)+'/courseWork',{
+  method:'POST',body:JSON.stringify(body)
+ });
+}
+
+async function publishActivity(id){
+ const a=await getActivity(id);
+ if(!a)throw new Error('No se encontró la actividad.');
+ if(low(a.shift)!=='vespertino')throw new Error('Classroom está habilitado solo para Vespertino.');
+ const groups=activityGroups(a);
+ const targets=groups.filter(g=>config.groups?.[g]);
+ if(!targets.length)throw new Error('Primero vincula el grupo con su Classroom.');
+
+ config.published[id]=config.published[id]||{};
+ let created=0,already=0;
+ for(const group of targets){
+  if(config.published[id][group]?.courseWorkId){already++;continue;}
+  const courseId=config.groups[group];
+  const work=await createCourseWork(courseId,a);
+  config.published[id][group]={courseId,courseWorkId:String(work.id),title:work.title||a.name,createdAt:new Date().toISOString()};
+  created++;
+  await saveConfig();
+ }
+ await enhanceActivityRows();
+ return {created,already};
+}
+
+async function fetchAllClassroomStudents(courseId){
+ let out=[],pageToken='';
+ do{
+  const qs=new URLSearchParams({pageSize:'100'});
+  if(pageToken)qs.set('pageToken',pageToken);
+  const d=await api('/courses/'+encodeURIComponent(courseId)+'/students?'+qs.toString());
+  out.push(...(d.students||[]));pageToken=d.nextPageToken||'';
+ }while(pageToken);
+ return out;
+}
+
+async function fetchSubmissions(courseId,courseWorkId){
+ let out=[],pageToken='';
+ do{
+  const qs=new URLSearchParams({pageSize:'100'});
+  if(pageToken)qs.set('pageToken',pageToken);
+  const d=await api('/courses/'+encodeURIComponent(courseId)+'/courseWork/'+encodeURIComponent(courseWorkId)+'/studentSubmissions?'+qs.toString());
+  out.push(...(d.studentSubmissions||[]));pageToken=d.nextPageToken||'';
+ }while(pageToken);
+ return out;
+}
+
+async function appStudents(group){
+ if(!window.ProfeSupabase)throw new Error('La app no está conectada al servidor.');
+ const rows=await ProfeSupabase.select('students',
+  'select=id,name,group_name,institutional_email,active&shift=eq.Vespertino&group_name=eq.'+encodeURIComponent(group)+'&active=eq.true&order=list_number.asc');
+ return rows||[];
+}
+
+async function activityRecords(id){
+ if(!window.ProfeSupabase)throw new Error('La app no está conectada al servidor.');
+ return await ProfeSupabase.select('activity_records',
+  'select=student_id,delivered,score&activity_id=eq.'+encodeURIComponent(id))||[];
+}
+
+function gradeFor(a,r){
+ if((a.evaluationMode||'delivery')==='numeric')return typeof r?.score==='number'?Math.max(0,Math.min(10,Number(r.score))):0;
+ return r?.delivered===true?10:0;
+}
+
+async function patchGrade(courseId,courseWorkId,submissionId,grade){
+ return api('/courses/'+encodeURIComponent(courseId)+'/courseWork/'+encodeURIComponent(courseWorkId)+'/studentSubmissions/'+encodeURIComponent(submissionId)+'?updateMask=draftGrade%2CassignedGrade',{
+  method:'PATCH',
+  body:JSON.stringify({draftGrade:grade,assignedGrade:grade})
+ });
+}
+
+async function syncActivityGrades(id){
+ const a=await getActivity(id);
+ if(!a)throw new Error('No se encontró la actividad.');
+ if(low(a.shift)!=='vespertino')throw new Error('La sincronización con Classroom es solo para Vespertino.');
+ const published=config.published?.[id]||{};
+ const groups=activityGroups(a).filter(g=>published[g]?.courseWorkId);
+ if(!groups.length)throw new Error('Primero publica esta actividad en Classroom.');
+
+ const records=await activityRecords(id);
+ const byStudent=new Map(records.map(r=>[String(r.student_id),r]));
+ let totalUpdated=0,totalMissingEmail=0,totalNotFound=0;
+
+ for(const group of groups){
+  const link=published[group];
+  const [local,roster,subs]=await Promise.all([
+   appStudents(group),
+   fetchAllClassroomStudents(link.courseId),
+   fetchSubmissions(link.courseId,link.courseWorkId)
+  ]);
+  const classUserByEmail=new Map();
+  for(const st of roster){
+   const email=low(st.profile?.emailAddress);
+   if(email)classUserByEmail.set(email,String(st.userId));
+  }
+  const submissionByUser=new Map(subs.map(s=>[String(s.userId),s]));
+
+  for(const st of local){
+   const email=low(st.institutional_email);
+   if(!email){totalMissingEmail++;continue;}
+   const userId=classUserByEmail.get(email);
+   if(!userId){totalNotFound++;continue;}
+   const sub=submissionByUser.get(userId);
+   if(!sub){totalNotFound++;continue;}
+   const grade=gradeFor(a,byStudent.get(String(st.id)));
+   await patchGrade(link.courseId,link.courseWorkId,String(sub.id),grade);
+   totalUpdated++;
+  }
+ }
+ return {updated:totalUpdated,missingEmail:totalMissingEmail,notFound:totalNotFound};
+}
+
+async function runPublish(id,button){
+ if(busy)return;busy=true;button.disabled=true;
+ try{
+  setStatus('Publicando actividad en Classroom…');
+  const r=await publishActivity(id);
+  setStatus('Classroom: '+r.created+' publicación(es) creada(s)'+(r.already?' · '+r.already+' ya existían':'')+'.');
+ }catch(e){console.error(e);setStatus(e.message||String(e),true);}
+ finally{busy=false;button.disabled=false;}
+}
+
+async function runSync(id,button){
+ if(busy)return;busy=true;button.disabled=true;
+ try{
+  setStatus('Enviando calificaciones 10/0 a Classroom…');
+  const r=await syncActivityGrades(id);
+  setStatus('Classroom actualizado: '+r.updated+' calificaciones.'+
+   (r.missingEmail?' '+r.missingEmail+' alumno(s) sin correo institucional en la app.':'')+
+   (r.notFound?' '+r.notFound+' alumno(s) no se pudieron relacionar con Classroom.':''),
+   !!(r.missingEmail||r.notFound));
+ }catch(e){console.error(e);setStatus(e.message||String(e),true);}
+ finally{busy=false;button.disabled=false;}
+}
+
+async function enhanceActivityRows(){
+ insertPanel();
+ const list=document.getElementById('activitiesList');if(!list)return;
+ const rows=[...list.querySelectorAll('[data-activity-id]')];
+ for(const row of rows){
+  if(row.querySelector('[data-classroom-publish]'))continue;
+  const id=row.dataset.activityId;
+  let a;try{a=await getActivity(id);}catch(_){continue;}
+  if(!a||low(a.shift)!=='vespertino')continue;
+  const actions=row.querySelector('.rowactions')||row;
+  const publishedGroups=Object.keys(config.published?.[id]||{});
+  const pub=document.createElement('button');
+  pub.type='button';pub.className='secondary';pub.dataset.classroomPublish=id;
+  pub.textContent=publishedGroups.length?'Classroom ✓':'Publicar en Classroom';
+  pub.onclick=()=>runPublish(id,pub);
+  actions.prepend(pub);
+  if(publishedGroups.length){
+   const sync=document.createElement('button');
+   sync.type='button';sync.className='primary';sync.dataset.classroomSync=id;
+   sync.textContent='Sincronizar 10/0';
+   sync.onclick=()=>runSync(id,sync);
+   actions.prepend(sync);
+  }
+ }
+}
+
+function wrapRenderActivities(){
+ const original=window.renderActivities;
+ if(typeof original!=='function'||original.__classroomWrapped)return;
+ const wrapped=async function(){
+  const out=await original.apply(this,arguments);
+  await enhanceActivityRows();
+  return out;
+ };
+ wrapped.__classroomWrapped=true;
+ window.renderActivities=wrapped;
+}
+
+async function boot(){
+ await loadRemote();
+ insertPanel();
+ wrapRenderActivities();
+ setTimeout(enhanceActivityRows,500);
+}
+
+window.addEventListener('load',()=>boot().catch(e=>console.warn('Classroom boot',e)));
+if(document.readyState==='complete')boot().catch(e=>console.warn('Classroom boot',e));
+
+})();

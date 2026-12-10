@@ -41,7 +41,7 @@
         return `<td class="mark numeric"><input class="numeric-score" data-score="${a.id}|${st.id}" type="number" min="0" max="10" step="0.1" inputmode="decimal" value="${value}" placeholder="—"></td>`;
       }
       let v=rec?.status||'blank';
-      if(isEvening&&(v==='yes'||v==='no')){
+      if(isEvening){
         return `<td class="mark delivered-ten" data-mark="${a.id}|${st.id}">${v==='yes'?10:0}</td>`;
       }
       return `<td class="mark ${v}" data-mark="${a.id}|${st.id}">${v==='yes'?'●':v==='no'?'●':''}</td>`;

@@ -174,12 +174,13 @@ function insertPanel(){
  panel.innerHTML=
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
   '<p class="hint">Publica actividades de la App Docente y después envía las calificaciones 10/0 a Classroom. Matutino no se modifica.</p></div>'+
-  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button></div></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar actividades existentes</button></div></div>'+
   '<div id="classroomMappings" class="grid4"></div>'+
   '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p>';
  const form=document.getElementById('activityForm');
  manage.insertBefore(panel,form);
  document.getElementById('classroomConnect').onclick=connect;
+ document.getElementById('classroomPublishExisting').onclick=publishExistingActivities;
  renderMappings();
 }
 
@@ -243,6 +244,54 @@ async function publishActivity(id){
  }
  await enhanceActivityRows();
  return {created,already};
+}
+
+async function allExistingEveningActivities(){
+ if(window.ProfeSupabase){
+  const rows=await ProfeSupabase.select('activities','select=*&shift=eq.Vespertino&order=activity_date.asc');
+  return (rows||[]).map(r=>{
+   const d=r.data||{};
+   return {...d,id:String(r.id),name:r.title??d.name,shift:r.shift??d.shift,group:r.group_name??d.group,
+    groups:d.groups?.length?d.groups:[r.group_name??d.group].filter(Boolean),
+    date:r.activity_date??d.date,dueDate:r.due_date??d.dueDate,
+    evaluationMode:r.evaluation_type||d.evaluationMode||'delivery'};
+  });
+ }
+ return (await all('activities')).filter(a=>low(a.shift)==='vespertino');
+}
+
+async function publishExistingActivities(){
+ if(busy)return;
+ busy=true;
+ const button=document.getElementById('classroomPublishExisting');
+ if(button)button.disabled=true;
+ try{
+  if(!tokenValid()){
+   setStatus('Conecta primero Classroom para publicar las actividades existentes.');
+   await authorize(true);
+   await listCourses();
+   renderMappings();
+  }
+  const activities=await allExistingEveningActivities();
+  const publishable=activities.filter(a=>activityGroups(a).some(g=>config.groups?.[g]));
+  if(!publishable.length)throw new Error('No hay actividades vespertinas con grupos vinculados a Classroom.');
+  let created=0,already=0,failed=0;
+  for(const a of publishable){
+   try{
+    const r=await publishActivity(a.id);
+    created+=r.created;already+=r.already;
+    setStatus('Publicando existentes… '+(created+already)+' procesadas.');
+   }catch(e){
+    console.warn('No se pudo publicar '+a.id,e);
+    failed++;
+   }
+  }
+  setStatus('Listo: '+created+' publicación(es) nuevas'+(already?' · '+already+' ya existían':'')+(failed?' · '+failed+' con error':'')+'.',failed>0);
+ }catch(e){
+  console.error(e);setStatus(e.message||String(e),true);
+ }finally{
+  busy=false;if(button)button.disabled=false;
+ }
 }
 
 async function fetchAllClassroomStudents(courseId){

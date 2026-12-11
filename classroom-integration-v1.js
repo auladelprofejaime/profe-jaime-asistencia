@@ -334,18 +334,31 @@ async function publishExistingActivities(){
   });
   if(!publishable.length)throw new Error('No encontré actividades de diciembre de 2026 en grupos vespertinos vinculados a Classroom.');
   setStatus('Encontré '+publishable.length+' actividad(es) de diciembre. Comenzando publicación…');
-  let created=0,already=0,failed=0;
+  let created=0,already=0,failed=0,grades=0,gradeWarnings=0;
   for(const a of publishable){
    try{
     const r=await publishActivity(a.id);
     created+=r.created;already+=r.already;
-    setStatus('Publicando existentes… '+(created+already)+' procesadas.');
+    setStatus('Publicando y calificando… '+(created+already)+' actividad(es) procesadas.');
+    try{
+      const g=await syncActivityGrades(a.id);
+      grades+=Number(g.updated||0);
+      gradeWarnings+=Number(g.missingEmail||0)+Number(g.notFound||0);
+    }catch(gradeErr){
+      console.warn('Actividad publicada, pero no se pudieron enviar calificaciones '+a.id,gradeErr);
+      gradeWarnings++;
+    }
    }catch(e){
     console.warn('No se pudo publicar '+a.id,e);
     failed++;
    }
   }
-  setStatus('Listo: '+created+' publicación(es) nuevas'+(already?' · '+already+' ya existían':'')+(failed?' · '+failed+' con error':'')+'.',failed>0);
+  setStatus('Listo: '+created+' publicación(es) nuevas'+
+    (already?' · '+already+' ya existían':'')+
+    ' · '+grades+' calificaciones enviadas'+
+    (gradeWarnings?' · '+gradeWarnings+' aviso(s) de relación de alumnos':'')+
+    (failed?' · '+failed+' con error':'')+'.',
+    failed>0||gradeWarnings>0);
  }catch(e){
   console.error(e);setStatus(e.message||String(e),true);
  }finally{

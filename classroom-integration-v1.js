@@ -104,14 +104,25 @@ async function authorize(forceConsent=false){
 
 async function api(path,options={}){
  const token=await authorize(false);
- const res=await fetch('https://classroom.googleapis.com/v1'+path,{
-  ...options,
-  headers:{
-   'Authorization':'Bearer '+token,
-   'Content-Type':'application/json',
-   ...(options.headers||{})
+ let res;
+ let lastErr;
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   res=await fetch('https://classroom.googleapis.com/v1'+path,{
+    ...options,
+    headers:{
+     'Authorization':'Bearer '+token,
+     'Content-Type':'application/json',
+     ...(options.headers||{})
+    }
+   });
+   break;
+  }catch(e){
+   lastErr=e;
+   if(attempt<2)await sleep(700*(attempt+1));
   }
- });
+ }
+ if(!res)throw new Error('Conexión temporal con Google Classroom: '+String(lastErr?.message||lastErr||'Load failed'));
  const text=await res.text();
  let data={};try{data=text?JSON.parse(text):{}}catch(_){data={raw:text};}
  if(!res.ok){
@@ -342,6 +353,7 @@ async function publishExistingActivities(){
   setStatus('Encontré '+publishable.length+' actividad(es) de diciembre. Comenzando publicación…');
   let created=0,already=0,failed=0,grades=0,gradeWarnings=0;
   const publishErrors=[];
+  const gradeWarningActivities=new Set();
   for(const a of publishable){
    try{
     const r=await publishActivity(a.id);
@@ -350,7 +362,7 @@ async function publishExistingActivities(){
     try{
       const g=await syncActivityGrades(a.id);
       grades+=Number(g.updated||0);
-      gradeWarnings+=Number(g.missingEmail||0)+Number(g.notFound||0);
+      if(Number(g.missingEmail||0)+Number(g.notFound||0)>0)gradeWarningActivities.add(String(a.id));
     }catch(gradeErr){
       console.warn('Actividad publicada, pero no se pudieron enviar calificaciones '+a.id,gradeErr);
       gradeWarnings++;
@@ -361,6 +373,7 @@ async function publishExistingActivities(){
     if(publishErrors.length<3)publishErrors.push(String(e?.message||e||'Error desconocido'));
    }
   }
+  gradeWarnings=gradeWarningActivities.size;
   setStatus('Listo: '+created+' publicación(es) nuevas'+
     (already?' · '+already+' ya existían':'')+
     ' · '+grades+' calificaciones enviadas'+
@@ -435,12 +448,13 @@ async function patchGrade(courseId,courseWorkId,submissionId,grade){
 }
 
 function normalizedPersonName(value){
- return String(value||'')
+ const clean=String(value||'')
   .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
   .toLowerCase()
   .replace(/[^a-z0-9ñ ]+/g,' ')
   .replace(/\s+/g,' ')
   .trim();
+ return clean.split(' ').filter(Boolean).sort().join(' ');
 }
 
 function uniqueNameMap(items,getName,getId){
@@ -495,8 +509,11 @@ async function syncActivityGrades(id){
     const key=normalizedPersonName(st.name);
     userId=classUserByUniqueName.get(key)||'';
    }
-   if(!email)totalMissingEmail++;
-   if(!userId){totalNotFound++;continue;}
+   if(!userId){
+    if(!email)totalMissingEmail++;
+    totalNotFound++;
+    continue;
+   }
    const sub=submissionByUser.get(userId);
    if(!sub){totalNotFound++;continue;}
    const grade=gradeFor(a,byStudent.get(String(st.id)));
@@ -531,21 +548,23 @@ async function gradeDecemberActivities(){
   if(!december.length)throw new Error('No encontré tareas de diciembre publicadas desde la App Docente.');
   let updated=0,warnings=0,failed=0;
   const errors=[];
+  const warningKeys=new Set();
   for(let i=0;i<december.length;i++){
    const a=december[i];
    setStatus('Calificando diciembre… '+(i+1)+' de '+december.length+' · '+String(a.name||'Actividad'));
    try{
     const r=await syncActivityGrades(a.id);
     updated+=Number(r.updated||0);
-    warnings+=Number(r.missingEmail||0)+Number(r.notFound||0);
+    if(Number(r.missingEmail||0)+Number(r.notFound||0)>0)warningKeys.add(String(a.id));
    }catch(e){
     failed++;
     if(errors.length<3)errors.push(String(e?.message||e));
     console.warn('No se pudo calificar '+a.id,e);
    }
   }
+  warnings=warningKeys.size;
   setStatus('Calificación terminada: '+updated+' calificaciones enviadas'+
-    (warnings?' · '+warnings+' alumno(s) sin relación automática':'')+
+    (warnings?' · '+warnings+' actividad(es) con alumnos sin relación automática':'')+
     (failed?' · '+failed+' actividad(es) con error':'')+
     (errors.length?' · Google: '+errors.join(' | '):'')+'.',
     failed>0||warnings>0);

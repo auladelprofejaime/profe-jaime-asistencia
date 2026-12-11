@@ -340,6 +340,7 @@ async function publishExistingActivities(){
   if(!publishable.length)throw new Error('No encontré actividades de diciembre de 2026 en grupos vespertinos vinculados a Classroom.');
   setStatus('Encontré '+publishable.length+' actividad(es) de diciembre. Comenzando publicación…');
   let created=0,already=0,failed=0,grades=0,gradeWarnings=0;
+  const publishErrors=[];
   for(const a of publishable){
    try{
     const r=await publishActivity(a.id);
@@ -356,13 +357,15 @@ async function publishExistingActivities(){
    }catch(e){
     console.warn('No se pudo publicar '+a.id,e);
     failed++;
+    if(publishErrors.length<3)publishErrors.push(String(e?.message||e||'Error desconocido'));
    }
   }
   setStatus('Listo: '+created+' publicación(es) nuevas'+
     (already?' · '+already+' ya existían':'')+
     ' · '+grades+' calificaciones enviadas'+
     (gradeWarnings?' · '+gradeWarnings+' aviso(s) de relación de alumnos':'')+
-    (failed?' · '+failed+' con error':'')+'.',
+    (failed?' · '+failed+' con error':'')+
+    (publishErrors.length?' · Google: '+publishErrors.join(' | '):'')+'.',
     failed>0||gradeWarnings>0);
  }catch(e){
   console.error(e);setStatus(e.message||String(e),true);
@@ -555,6 +558,7 @@ function wrapRenderActivities(){
 async function boot(){
  await loadRemote();
  insertPanel();
+ setStatus('Classroom listo. Esta versión publica solo diciembre y muestra el error exacto de Google si algo falla.');
  wrapRenderActivities();
  setTimeout(enhanceActivityRows,500);
 }

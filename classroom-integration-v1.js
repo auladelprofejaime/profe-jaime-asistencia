@@ -247,14 +247,15 @@ function insertPanel(){
  panel.innerHTML=
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
   '<p class="hint">Publica actividades de la App Docente y después envía las calificaciones 10/0 a Classroom. Matutino no se modifica.</p></div>'+
-  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button><button id="classroomGradeDecember" type="button" class="primary">Calificar diciembre</button></div></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button><button id="classroomGradeDecember" type="button" class="primary">Calificar diciembre</button><button id="classroomVerifyDecember" type="button" class="secondary">Verificar calificaciones de diciembre</button></div></div>'+
   '<div id="classroomMappings"></div>'+
-  '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p>';
+  '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p><div id="classroomVerification" style="overflow-wrap:anywhere"></div>';
  const form=document.getElementById('activityForm');
  manage.insertBefore(panel,form);
  document.getElementById('classroomConnect').onclick=connect;
  document.getElementById('classroomPublishExisting').onclick=publishExistingActivities;
  document.getElementById('classroomGradeDecember').onclick=gradeDecemberActivities;
+ document.getElementById('classroomVerifyDecember').onclick=verifyDecember;
  renderMappings();
 }
 
@@ -539,6 +540,51 @@ async function syncActivityGrades(id){
  return {updated:totalUpdated,missingEmail:totalMissingEmail,notFound:totalNotFound};
 }
 
+
+async function verifyDecember(){
+ if(busy)return;
+ busy=true;
+ const b=document.getElementById('classroomVerifyDecember');
+ b.disabled=true;
+ const report=document.getElementById('classroomVerification');
+ report.textContent='';
+ const add=(msg)=>{const p=document.createElement('p');p.textContent=msg;report.appendChild(p);};
+ try{
+  if(!tokenValid())await authorize(true);
+  const acts=(await allExistingEveningActivities()).filter(a=>String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7)==='2026-12');
+  let checked=0,issues=0;
+  for(const a of acts){
+   const records=await activityRecords(a.id);
+   const byStudent=new Map(records.map(r=>[String(r.student_id),r]));
+   for(const group of activityGroups(a).filter(g=>config.groups?.[g])){
+    const label=group+' · '+a.name;
+    const link=config.published?.[a.id]?.[group];
+    setStatus('Verificando sin modificar: '+label);
+    if(!link?.courseWorkId){issues++;add(label+' — Sin publicación vinculada.');continue;}
+    try{
+     const [local,roster,subs]=await Promise.all([appStudents(group),fetchAllClassroomStudents(link.courseId),fetchSubmissions(link.courseId,link.courseWorkId)]);
+     const emails=new Map(roster.filter(x=>x.profile?.emailAddress).map(x=>[low(x.profile.emailAddress),String(x.userId)]));
+     const names=uniqueNameMap(roster,x=>x.profile?.name?.fullName||'',x=>x.userId);
+     const submissions=new Map(subs.map(x=>[String(x.userId),x]));
+     let missing=0,different=0,unmatched=0;
+     for(const st of local){
+      const uid=emails.get(low(st.institutional_email))||names.get(normalizedPersonName(st.name));
+      const sub=submissions.get(uid);
+      if(!sub){unmatched++;continue;}
+      if(sub.assignedGrade==null)missing++;
+      else if(sub.assignedGrade!==gradeFor(a,byStudent.get(String(st.id))))different++;
+     }
+     checked++;
+     if(missing||different||unmatched){issues++;add(label+' — Sin calificación: '+missing+'; distinta a la app: '+different+'; sin relación: '+unmatched+'.');}
+    }catch(e){if(e.code==='CLASSROOM_AUTH_EXPIRED')throw e;issues++;add(label+' — Google: '+e.message);}
+   }
+  }
+  setStatus('Verificación de solo lectura: '+checked+' tareas consultadas; '+issues+' incidencias. No se modificaron calificaciones.',issues>0);
+  if(!issues)add('No se encontraron diferencias en las tareas consultadas.');
+ }catch(e){setStatus('Verificación incompleta: '+e.message,true);}
+ finally{busy=false;b.disabled=false;}
+}
+
 async function gradeDecemberActivities(){
  if(busy){
   setStatus('Classroom está terminando otra operación. Vuelve a tocar Calificar diciembre cuando termine.',true);
@@ -578,7 +624,7 @@ async function gradeDecemberActivities(){
       return;
     }
     failed++;
-    if(errors.length<3)errors.push(String(e?.message||e));
+    if(errors.length<3)errors.push(String(a.name)+' ('+activityGroups(a).join(', ')+'): '+String(e?.message||e));
     console.warn('No se pudo calificar '+a.id,e);
    }
   }

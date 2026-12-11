@@ -269,7 +269,12 @@ async function createCourseWork(courseId,a){
   maxPoints:10
  };
  const due=dueDateObject(a.dueDate);
- if(due)body.dueDate=due;
+ if(due){
+  const dueStamp=Date.UTC(due.year,due.month-1,due.day,23,59,0);
+  const today=new Date();
+  const todayUtc=Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate(),0,0,0);
+  if(dueStamp>todayUtc)body.dueDate=due;
+ }
  return api('/courses/'+encodeURIComponent(courseId)+'/courseWork',{
   method:'POST',body:JSON.stringify(body)
  });
@@ -413,6 +418,29 @@ async function patchGrade(courseId,courseWorkId,submissionId,grade){
  });
 }
 
+function normalizedPersonName(value){
+ return String(value||'')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .toLowerCase()
+  .replace(/[^a-z0-9ñ ]+/g,' ')
+  .replace(/\s+/g,' ')
+  .trim();
+}
+
+function uniqueNameMap(items,getName,getId){
+ const groups=new Map();
+ for(const item of items){
+  const key=normalizedPersonName(getName(item));
+  if(!key)continue;
+  const arr=groups.get(key)||[];
+  arr.push(getId(item));
+  groups.set(key,arr);
+ }
+ const out=new Map();
+ for(const [key,arr] of groups)if(arr.length===1)out.set(key,String(arr[0]));
+ return out;
+}
+
 async function syncActivityGrades(id){
  const a=await getActivity(id);
  if(!a)throw new Error('No se encontró la actividad.');
@@ -437,12 +465,21 @@ async function syncActivityGrades(id){
    const email=low(st.profile?.emailAddress);
    if(email)classUserByEmail.set(email,String(st.userId));
   }
+  const classUserByUniqueName=uniqueNameMap(
+   roster,
+   st=>st.profile?.name?.fullName||'',
+   st=>st.userId
+  );
   const submissionByUser=new Map(subs.map(s=>[String(s.userId),s]));
 
   for(const st of local){
    const email=low(st.institutional_email);
-   if(!email){totalMissingEmail++;continue;}
-   const userId=classUserByEmail.get(email);
+   let userId=email?classUserByEmail.get(email):'';
+   if(!userId){
+    const key=normalizedPersonName(st.name);
+    userId=classUserByUniqueName.get(key)||'';
+   }
+   if(!email)totalMissingEmail++;
    if(!userId){totalNotFound++;continue;}
    const sub=submissionByUser.get(userId);
    if(!sub){totalNotFound++;continue;}
@@ -470,7 +507,7 @@ async function runSync(id,button){
   setStatus('Enviando calificaciones 10/0 a Classroom…');
   const r=await syncActivityGrades(id);
   setStatus('Classroom actualizado: '+r.updated+' calificaciones.'+
-   (r.missingEmail?' '+r.missingEmail+' alumno(s) sin correo institucional en la app.':'')+
+   (r.missingEmail?' '+r.missingEmail+' alumno(s) se relacionaron sin correo cuando fue posible.':'')+
    (r.notFound?' '+r.notFound+' alumno(s) no se pudieron relacionar con Classroom.':''),
    !!(r.missingEmail||r.notFound));
  }catch(e){console.error(e);setStatus(e.message||String(e),true);}

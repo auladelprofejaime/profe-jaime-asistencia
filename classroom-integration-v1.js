@@ -503,6 +503,33 @@ function uniqueNameMap(items,getName,getId){
  return out;
 }
 
+async function replaceBrokenPublication(a,group,oldLink){
+ const courseId=oldLink?.courseId||config.groups?.[group];
+ if(!courseId)throw new Error('No hay Classroom vinculado para '+group+'.');
+ // Best effort: remove old coursework only if this OAuth project owns it.
+ if(oldLink?.courseWorkId){
+  try{
+   await api('/courses/'+encodeURIComponent(courseId)+'/courseWork/'+encodeURIComponent(oldLink.courseWorkId),{
+    method:'DELETE'
+   });
+  }catch(e){
+   console.warn('No se pudo borrar la publicación dañada; se continuará con una nueva.',group,a.name,e);
+  }
+ }
+ const work=await createCourseWork(courseId,a);
+ config.published[a.id]=config.published[a.id]||{};
+ config.published[a.id][group]={
+  courseId,
+  courseWorkId:String(work.id),
+  title:work.title||a.name,
+  createdAt:new Date().toISOString(),
+  repairedAutomatically:true,
+  replacedBrokenPublication:true
+ };
+ await saveConfig();
+ return config.published[a.id][group];
+}
+
 async function ensureActivityPublications(a){
  if(low(a.shift)!=='vespertino')return {created:0};
  const groups=activityGroups(a);
@@ -531,70 +558,98 @@ async function syncActivityGrades(id){
  if(!a)throw new Error('No se encontró la actividad.');
  if(low(a.shift)!=='vespertino')throw new Error('La sincronización con Classroom es solo para Vespertino.');
 
- // Permanent self-repair: every target group must have its own Classroom publication.
  await ensureActivityPublications(a);
-
- const published=config.published?.[id]||{};
- const groups=activityGroups(a).filter(g=>published[g]?.courseWorkId);
- if(!groups.length)throw new Error('No hay publicaciones de Classroom vinculadas para esta actividad.');
 
  const records=await activityRecords(id);
  const byStudent=new Map(records.map(r=>[String(r.student_id),r]));
  let totalUpdated=0,totalMissingEmail=0,totalNotFound=0,totalGradeErrors=0;
  const gradeErrors=[];
 
- for(const group of groups){
-  const link=published[group];
-  const [local,roster,subs]=await Promise.all([
-   appStudents(group),
-   fetchAllClassroomStudents(link.courseId),
-   fetchSubmissionsWithRetry(link.courseId,link.courseWorkId)
-  ]);
+ const targetGroups=activityGroups(a).filter(g=>config.groups?.[g]);
 
-  const classUserByEmail=new Map();
-  for(const st of roster){
-   const email=low(st.profile?.emailAddress);
-   if(email)classUserByEmail.set(email,String(st.userId));
-  }
-  const classUserByUniqueName=uniqueNameMap(
-   roster,
-   st=>st.profile?.name?.fullName||'',
-   st=>st.userId
-  );
-  const submissionByUser=new Map(subs.map(x=>[String(x.userId),x]));
+ for(const group of targetGroups){
+  let repairedGroup=false;
 
-  for(const st of local){
-   const email=low(st.institutional_email);
-   let userId=email?classUserByEmail.get(email):'';
-   if(!userId)userId=classUserByUniqueName.get(normalizedPersonName(st.name))||'';
-
-   if(!userId){
-    if(!email)totalMissingEmail++;
-    totalNotFound++;
-    continue;
+  for(let pass=0;pass<2;pass++){
+   const link=config.published?.[id]?.[group];
+   if(!link?.courseWorkId){
+    await ensureActivityPublications(a);
+   }
+   const current=config.published?.[id]?.[group];
+   if(!current?.courseWorkId){
+    totalGradeErrors++;
+    gradeErrors.push(group+' · No se pudo crear o localizar la publicación.');
+    break;
    }
 
-   const sub=submissionByUser.get(userId);
-   if(!sub){
-    totalNotFound++;
-    continue;
-   }
-
-   const grade=gradeFor(a,byStudent.get(String(st.id)));
    try{
-    await patchGrade(link.courseId,link.courseWorkId,String(sub.id),grade);
-    totalUpdated++;
+    const [local,roster,subs]=await Promise.all([
+     appStudents(group),
+     fetchAllClassroomStudents(current.courseId),
+     fetchSubmissionsWithRetry(current.courseId,current.courseWorkId)
+    ]);
+
+    const classUserByEmail=new Map();
+    for(const st of roster){
+     const email=low(st.profile?.emailAddress);
+     if(email)classUserByEmail.set(email,String(st.userId));
+    }
+    const classUserByUniqueName=uniqueNameMap(
+     roster,
+     st=>st.profile?.name?.fullName||'',
+     st=>st.userId
+    );
+    const submissionByUser=new Map(subs.map(x=>[String(x.userId),x]));
+
+    for(const st of local){
+     const email=low(st.institutional_email);
+     let userId=email?classUserByEmail.get(email):'';
+     if(!userId)userId=classUserByUniqueName.get(normalizedPersonName(st.name))||'';
+
+     if(!userId){
+      if(!email)totalMissingEmail++;
+      totalNotFound++;
+      continue;
+     }
+
+     const sub=submissionByUser.get(userId);
+     if(!sub){
+      totalNotFound++;
+      continue;
+     }
+
+     const grade=gradeFor(a,byStudent.get(String(st.id)));
+     try{
+      await patchGrade(current.courseId,current.courseWorkId,String(sub.id),grade);
+      totalUpdated++;
+     }catch(e){
+      if(e?.code==='CLASSROOM_AUTH_EXPIRED'||String(e?.message||e)==='CLASSROOM_AUTH_EXPIRED')throw e;
+      const msg=String(e?.message||e||'');
+      if(/precondition check failed/i.test(msg) && !repairedGroup){
+       throw Object.assign(new Error('BROKEN_COURSEWORK_PRECONDITION'),{code:'BROKEN_COURSEWORK_PRECONDITION'});
+      }
+      totalGradeErrors++;
+      if(gradeErrors.length<10)gradeErrors.push(group+' · '+st.name+' · '+msg);
+     }
+    }
+    break;
    }catch(e){
     if(e?.code==='CLASSROOM_AUTH_EXPIRED'||String(e?.message||e)==='CLASSROOM_AUTH_EXPIRED')throw e;
-    totalGradeErrors++;
-    if(gradeErrors.length<10){
-     gradeErrors.push(group+' · '+st.name+' · '+String(e?.message||e));
+    const msg=String(e?.message||e||'');
+    if((e?.code==='BROKEN_COURSEWORK_PRECONDITION'||/precondition check failed/i.test(msg)) && !repairedGroup){
+     repairedGroup=true;
+     const oldLink=config.published?.[id]?.[group];
+     await replaceBrokenPublication(a,group,oldLink);
+     await sleep(1200);
+     continue;
     }
-    console.warn('No se pudo calificar alumno individualmente',group,st.name,e);
-    // Continue with the rest of the group instead of aborting the whole activity.
+    totalGradeErrors++;
+    if(gradeErrors.length<10)gradeErrors.push(group+' · '+msg);
+    break;
    }
   }
  }
+
  return {
   updated:totalUpdated,
   missingEmail:totalMissingEmail,
@@ -657,7 +712,7 @@ async function verifyDecember(){
     }catch(e){if(e.code==='CLASSROOM_AUTH_EXPIRED')throw e;issues++;add(label+' — Google: '+e.message);}
    }
   }
-  setStatus('Verificación de solo lectura: '+checked+' tareas consultadas; '+issues+' incidencias. No se modificaron calificaciones.',issues>0);
+  setStatus('Verificación terminada: '+checked+' tareas consultadas; '+issues+' incidencias. La verificación no modifica calificaciones, pero puede reparar publicaciones faltantes o dañadas.',issues>0);
   if(!issues)add('No se encontraron diferencias en las tareas consultadas.');
  }catch(e){setStatus('Verificación incompleta: '+e.message,true);}
  finally{busy=false;b.disabled=false;}

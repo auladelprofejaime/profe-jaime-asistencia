@@ -227,7 +227,7 @@ function installClassroomStyles(){
     box-sizing:border-box!important;
     overflow:hidden!important;
   }
-  #classroomConnect,#classroomPublishExisting,#classroomGradeDecember{
+  #classroomConnect,#classroomPublishExisting,#classroomGradeDecember,#classroomVerifyDecember,#classroomFixSystelarDates{
     width:auto!important;
     max-width:100%!important;
     white-space:normal!important;
@@ -247,7 +247,7 @@ function insertPanel(){
  panel.innerHTML=
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
   '<p class="hint">Sincroniza actividades y calificaciones con autorreparación. Si falta una publicación de un grupo, se crea automáticamente. Matutino no se modifica.</p></div>'+
-  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button><button id="classroomGradeDecember" type="button" class="primary">Calificar diciembre</button><button id="classroomVerifyDecember" type="button" class="secondary">Verificar calificaciones de diciembre</button></div></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button><button id="classroomGradeDecember" type="button" class="primary">Calificar diciembre</button><button id="classroomVerifyDecember" type="button" class="secondary">Verificar calificaciones de diciembre</button><button id="classroomFixSystelarDates" type="button" class="secondary">Corregir fechas para Systelar</button></div></div>'+
   '<div id="classroomMappings"></div>'+
   '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p><div id="classroomVerification" style="overflow-wrap:anywhere"></div>';
  const form=document.getElementById('activityForm');
@@ -256,6 +256,7 @@ function insertPanel(){
  document.getElementById('classroomPublishExisting').onclick=publishExistingActivities;
  document.getElementById('classroomGradeDecember').onclick=gradeDecemberActivities;
  document.getElementById('classroomVerifyDecember').onclick=verifyDecember;
+ document.getElementById('classroomFixSystelarDates').onclick=fixSystelarDates;
  renderMappings();
 }
 
@@ -284,6 +285,15 @@ function dueDateObject(value){
  return {year:Number(m[1]),month:Number(m[2]),day:Number(m[3])};
 }
 
+async function patchCourseWorkDueDate(courseId,courseWorkId,dateValue){
+ const due=dueDateObject(dateValue);
+ if(!due)throw new Error('Fecha inválida: '+dateValue);
+ return api('/courses/'+encodeURIComponent(courseId)+'/courseWork/'+encodeURIComponent(courseWorkId)+'?updateMask=dueDate',{
+  method:'PATCH',
+  body:JSON.stringify({dueDate:due})
+ });
+}
+
 async function createCourseWork(courseId,a){
  const body={
   title:String(a.name||'Actividad').slice(0,3000),
@@ -299,9 +309,22 @@ async function createCourseWork(courseId,a){
   const todayUtc=Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate(),0,0,0);
   if(dueStamp>todayUtc)body.dueDate=due;
  }
- return api('/courses/'+encodeURIComponent(courseId)+'/courseWork',{
+ const work=await api('/courses/'+encodeURIComponent(courseId)+'/courseWork',{
   method:'POST',body:JSON.stringify(body)
  });
+ // For backfilled work, Classroom may reject a past due date at creation time.
+ // Once created, set the original App Docente date so external importers
+ // such as Systelar see the correct evaluation-period date.
+ const originalDate=String(a.dueDate||a.date||'').slice(0,10);
+ if(originalDate && !body.dueDate){
+  try{
+   await patchCourseWorkDueDate(courseId,String(work.id),originalDate);
+   work.dueDate=dueDateObject(originalDate);
+  }catch(e){
+   console.warn('No se pudo restaurar la fecha original de Classroom',a.name,originalDate,e);
+  }
+ }
+ return work;
 }
 
 async function publishActivity(id){
@@ -657,6 +680,57 @@ async function syncActivityGrades(id){
   gradeErrors:totalGradeErrors,
   gradeErrorDetails:gradeErrors
  };
+}
+
+async function fixSystelarDates(){
+ if(busy){
+  setStatus('Classroom está terminando otra operación. Intenta de nuevo cuando termine.',true);
+  return;
+ }
+ busy=true;
+ const button=document.getElementById('classroomFixSystelarDates');
+ if(button)button.disabled=true;
+ try{
+  if(!tokenValid()){
+   setStatus('Abriendo autorización de Google…');
+   await authorize(true);
+   await listCourses();
+   renderMappings();
+  }
+  const activities=(await allExistingEveningActivities()).filter(a=>{
+   const period=String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
+   return period==='2026-12' && Object.keys(config.published?.[a.id]||{}).length;
+  });
+  let fixed=0,failed=0;
+  const details=[];
+  for(const a of activities){
+   const originalDate=String(a.dueDate||a.date||'').slice(0,10);
+   if(!originalDate)continue;
+   for(const group of activityGroups(a)){
+    const link=config.published?.[a.id]?.[group];
+    if(!link?.courseId||!link?.courseWorkId)continue;
+    setStatus('Corrigiendo fecha para Systelar: '+group+' · '+String(a.name||'Actividad')+' → '+originalDate);
+    try{
+     await patchCourseWorkDueDate(link.courseId,link.courseWorkId,originalDate);
+     fixed++;
+    }catch(e){
+     if(e?.code==='CLASSROOM_AUTH_EXPIRED'||String(e?.message||e)==='CLASSROOM_AUTH_EXPIRED')throw e;
+     failed++;
+     if(details.length<8)details.push(group+' · '+a.name+' · '+String(e?.message||e));
+    }
+   }
+  }
+  setStatus('Fechas para Systelar corregidas: '+fixed+' publicaciones'+
+    (failed?' · '+failed+' con error':'')+
+    (details.length?' · '+details.join(' | '):'')+'.',
+    failed>0);
+ }catch(e){
+  setStatus(e?.code==='CLASSROOM_AUTH_EXPIRED'
+   ?'La sesión de Google venció. Conecta Classroom y vuelve a pulsar Corregir fechas para Systelar.'
+   :'No se pudieron corregir las fechas: '+String(e?.message||e),true);
+ }finally{
+  busy=false;if(button)button.disabled=false;
+ }
 }
 
 async function verifyDecember(){

@@ -103,7 +103,12 @@ async function authorize(forceConsent=false){
 }
 
 async function api(path,options={}){
- const token=await authorize(false);
+ if(!tokenValid()){
+  const err=new Error('CLASSROOM_AUTH_EXPIRED');
+  err.code='CLASSROOM_AUTH_EXPIRED';
+  throw err;
+ }
+ const token=accessToken;
  let res;
  let lastErr;
  for(let attempt=0;attempt<3;attempt++){
@@ -126,7 +131,12 @@ async function api(path,options={}){
  const text=await res.text();
  let data={};try{data=text?JSON.parse(text):{}}catch(_){data={raw:text};}
  if(!res.ok){
-  if(res.status===401){accessToken='';tokenExpiresAt=0;}
+  if(res.status===401){
+   accessToken='';tokenExpiresAt=0;
+   const err=new Error('CLASSROOM_AUTH_EXPIRED');
+   err.code='CLASSROOM_AUTH_EXPIRED';
+   throw err;
+  }
   const msg=data?.error?.message||('Google Classroom respondió '+res.status);
   throw new Error(msg);
  }
@@ -163,6 +173,7 @@ async function connect(){
  if(b)b.disabled=true;
  try{
   setStatus('Abriendo autorización de Google…');
+  accessToken='';tokenExpiresAt=0;
   await authorize(true);
   setStatus('Consultando tus clases de Classroom…');
   await listCourses();
@@ -368,6 +379,10 @@ async function publishExistingActivities(){
       gradeWarnings++;
     }
    }catch(e){
+    if(e?.code==='CLASSROOM_AUTH_EXPIRED'||String(e?.message||e)==='CLASSROOM_AUTH_EXPIRED'){
+      setStatus('La sesión de Google venció durante la publicación. Pulsa Conectar Classroom y vuelve a intentarlo; las tareas ya creadas no se duplicarán.',true);
+      return;
+    }
     console.warn('No se pudo publicar '+a.id,e);
     failed++;
     if(publishErrors.length<3)publishErrors.push(String(e?.message||e||'Error desconocido'));
@@ -557,6 +572,11 @@ async function gradeDecemberActivities(){
     updated+=Number(r.updated||0);
     if(Number(r.missingEmail||0)+Number(r.notFound||0)>0)warningKeys.add(String(a.id));
    }catch(e){
+    if(e?.code==='CLASSROOM_AUTH_EXPIRED'||String(e?.message||e)==='CLASSROOM_AUTH_EXPIRED'){
+      warnings=warningKeys.size;
+      setStatus('Se enviaron '+updated+' calificaciones antes de que venciera la sesión de Google. Pulsa Conectar Classroom y luego Calificar diciembre para continuar. No se duplican las calificaciones ya enviadas.',true);
+      return;
+    }
     failed++;
     if(errors.length<3)errors.push(String(e?.message||e));
     console.warn('No se pudo calificar '+a.id,e);

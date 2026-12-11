@@ -219,6 +219,14 @@ function installClassroomStyles(){
     min-width:0!important;
     overflow:hidden!important;
   }
+  #classroomMonthSelect{min-width:180px!important}
+  #classroomMonthActivities{margin-top:16px;display:grid;gap:12px}
+  .classroom-month-group{border:1px solid #e4d6b7;border-radius:12px;padding:12px;background:#fffaf0}
+  .classroom-month-group h3{margin:0 0 8px 0}
+  .classroom-month-list{display:grid;gap:6px}
+  .classroom-month-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
+  .classroom-month-item:last-child{border-bottom:none}
+  .classroom-month-item small{opacity:.75}
   #classroomMappings select{
     display:block!important;
     width:100%!important;
@@ -246,9 +254,9 @@ function insertPanel(){
  panel.className='card';
  panel.innerHTML=
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
-  '<p class="hint">Sincroniza actividades y calificaciones con autorreparación. Si falta una publicación de un grupo, se crea automáticamente. Matutino no se modifica.</p></div>'+
-  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button><button id="classroomGradeDecember" type="button" class="primary">Calificar diciembre</button><button id="classroomVerifyDecember" type="button" class="secondary">Verificar calificaciones de diciembre</button><button id="classroomFixSystelarDates" type="button" class="secondary">Corregir fechas para Systelar</button></div></div>'+
-  '<div id="classroomMappings"></div>'+
+  '<p class="hint">Sincroniza actividades y calificaciones por mes, con autorreparación y vista separada por grupo. Solo Vespertino; Matutino no se modifica.</p></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><label style="display:flex;align-items:center;gap:8px;font-weight:700">Mes <select id="classroomMonthSelect"></select></label><button id="classroomPublishExisting" type="button" class="secondary">Publicar mes</button><button id="classroomGradeDecember" type="button" class="primary">Calificar mes</button><button id="classroomVerifyDecember" type="button" class="secondary">Verificar mes</button><button id="classroomFixSystelarDates" type="button" class="secondary">Corregir fechas para Systelar</button></div></div>'+
+  '<div id="classroomMappings"></div><div id="classroomMonthActivities"></div>'+
   '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p><div id="classroomVerification" style="overflow-wrap:anywhere"></div>';
  const form=document.getElementById('activityForm');
  manage.insertBefore(panel,form);
@@ -257,7 +265,9 @@ function insertPanel(){
  document.getElementById('classroomGradeDecember').onclick=gradeDecemberActivities;
  document.getElementById('classroomVerifyDecember').onclick=verifyDecember;
  document.getElementById('classroomFixSystelarDates').onclick=fixSystelarDates;
+ initMonthSelector();
  renderMappings();
+ renderMonthActivities().catch(e=>console.warn('Month activities',e));
 }
 
 function activityGroups(a){
@@ -349,6 +359,60 @@ async function publishActivity(id){
  return {created,already};
 }
 
+const MONTH_NAMES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function currentMonthKey(){
+ const sel=document.getElementById('classroomMonthSelect');
+ return sel?.value || new Date().toISOString().slice(0,7);
+}
+
+function currentMonthLabel(){
+ const sel=document.getElementById('classroomMonthSelect');
+ return sel?.selectedOptions?.[0]?.textContent || currentMonthKey();
+}
+
+function initMonthSelector(){
+ const sel=document.getElementById('classroomMonthSelect');
+ if(!sel||sel.options.length)return;
+ const now=new Date();
+ const schoolYearStart=now.getMonth()>=7?now.getFullYear():now.getFullYear()-1;
+ const months=[];
+ let y=schoolYearStart,m=7;
+ for(let i=0;i<12;i++){
+  months.push({key:y+'-'+String(m+1).padStart(2,'0'),label:MONTH_NAMES[m]+' '+y});
+  m++; if(m>11){m=0;y++;}
+ }
+ sel.innerHTML=months.map(x=>'<option value="'+x.key+'">'+x.label+'</option>').join('');
+ const todayKey=new Date().toISOString().slice(0,7);
+ if(months.some(x=>x.key===todayKey))sel.value=todayKey;
+ else sel.value=months[0].key;
+ sel.onchange=()=>renderMonthActivities().catch(e=>setStatus(String(e?.message||e),true));
+}
+
+function activityMonth(a){
+ return String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
+}
+
+async function renderMonthActivities(){
+ const box=document.getElementById('classroomMonthActivities');
+ if(!box)return;
+ const monthKey=currentMonthKey();
+ const activities=(await allExistingEveningActivities()).filter(a=>activityMonth(a)===monthKey);
+ const groups=['1C','3A','3B','3C'];
+ box.innerHTML='<h3 style="margin:0">Actividades de '+esc(currentMonthLabel())+'</h3>'+
+ groups.map(group=>{
+  const list=activities.filter(a=>activityGroups(a).includes(group));
+  return '<div class="classroom-month-group"><h3>'+group+' · '+list.length+' actividad(es)</h3><div class="classroom-month-list">'+
+   (list.length?list.map(a=>{
+    const published=!!config.published?.[a.id]?.[group]?.courseWorkId;
+    return '<div class="classroom-month-item"><span>'+esc(a.name||'Actividad')+
+      '<br><small>'+esc(a.date||a.dueDate||'Sin fecha')+'</small></span><strong>'+
+      (published?'Classroom ✓':'Pendiente')+'</strong></div>';
+   }).join(''):'<span class="hint">Sin actividades en este mes.</span>')+
+   '</div></div>';
+ }).join('');
+}
+
 async function allExistingEveningActivities(){
  if(window.ProfeSupabase){
   const rows=await ProfeSupabase.select('activities','select=*&shift=eq.Vespertino&order=activity_date.asc');
@@ -378,14 +442,12 @@ async function publishExistingActivities(){
    await listCourses();
    renderMappings();
   }
-  setStatus('Buscando actividades de diciembre de 2026…');
+  const monthKey=currentMonthKey();
+  setStatus('Buscando actividades de '+currentMonthLabel()+'…');
   const activities=await allExistingEveningActivities();
-  const publishable=activities.filter(a=>{
-   const period=String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
-   return period==='2026-12' && activityGroups(a).some(g=>config.groups?.[g]);
-  });
-  if(!publishable.length)throw new Error('No encontré actividades de diciembre de 2026 en grupos vespertinos vinculados a Classroom.');
-  setStatus('Encontré '+publishable.length+' actividad(es) de diciembre. Comenzando publicación…');
+  const publishable=activities.filter(a=>activityMonth(a)===monthKey && activityGroups(a).some(g=>config.groups?.[g]));
+  if(!publishable.length)throw new Error('No encontré actividades de '+currentMonthLabel()+' en grupos vespertinos vinculados a Classroom.');
+  setStatus('Encontré '+publishable.length+' actividad(es) de '+currentMonthLabel()+'. Comenzando publicación…');
   let created=0,already=0,failed=0,grades=0,gradeWarnings=0;
   const publishErrors=[];
   const gradeWarningActivities=new Set();
@@ -413,6 +475,7 @@ async function publishExistingActivities(){
    }
   }
   gradeWarnings=gradeWarningActivities.size;
+  await renderMonthActivities();
   setStatus('Listo: '+created+' publicación(es) nuevas'+
     (already?' · '+already+' ya existían':'')+
     ' · '+grades+' calificaciones enviadas'+
@@ -697,10 +760,8 @@ async function fixSystelarDates(){
    await listCourses();
    renderMappings();
   }
-  const activities=(await allExistingEveningActivities()).filter(a=>{
-   const period=String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
-   return period==='2026-12' && Object.keys(config.published?.[a.id]||{}).length;
-  });
+  const monthKey=currentMonthKey();
+  const activities=(await allExistingEveningActivities()).filter(a=>activityMonth(a)===monthKey && Object.keys(config.published?.[a.id]||{}).length);
   let fixed=0,failed=0;
   const details=[];
   for(const a of activities){
@@ -743,7 +804,8 @@ async function verifyDecember(){
  const add=(msg)=>{const p=document.createElement('p');p.textContent=msg;report.appendChild(p);};
  try{
   if(!tokenValid())await authorize(true);
-  const acts=(await allExistingEveningActivities()).filter(a=>String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7)==='2026-12');
+  const monthKey=currentMonthKey();
+  const acts=(await allExistingEveningActivities()).filter(a=>activityMonth(a)===monthKey);
   let checked=0,issues=0;
   for(const a of acts){
    const records=await activityRecords(a.id);
@@ -786,6 +848,7 @@ async function verifyDecember(){
     }catch(e){if(e.code==='CLASSROOM_AUTH_EXPIRED')throw e;issues++;add(label+' — Google: '+e.message);}
    }
   }
+  await renderMonthActivities();
   setStatus('Verificación terminada: '+checked+' tareas consultadas; '+issues+' incidencias. La verificación no modifica calificaciones, pero puede reparar publicaciones faltantes o dañadas.',issues>0);
   if(!issues)add('No se encontraron diferencias en las tareas consultadas.');
  }catch(e){setStatus('Verificación incompleta: '+e.message,true);}
@@ -807,19 +870,17 @@ async function gradeDecemberActivities(){
    await listCourses();
    renderMappings();
   }
-  setStatus('Buscando tareas de diciembre ya publicadas…');
+  const monthKey=currentMonthKey();
+  setStatus('Buscando tareas de '+currentMonthLabel()+' ya publicadas…');
   const activities=await allExistingEveningActivities();
-  const december=activities.filter(a=>{
-   const period=String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
-   return period==='2026-12' && Object.keys(config.published?.[a.id]||{}).length;
-  });
-  if(!december.length)throw new Error('No encontré tareas de diciembre publicadas desde la App Docente.');
+  const december=activities.filter(a=>activityMonth(a)===monthKey && Object.keys(config.published?.[a.id]||{}).length);
+  if(!december.length)throw new Error('No encontré tareas de '+currentMonthLabel()+' publicadas desde la App Docente.');
   let updated=0,warnings=0,failed=0;
   const errors=[];
   const warningKeys=new Set();
   for(let i=0;i<december.length;i++){
    const a=december[i];
-   setStatus('Calificando diciembre… '+(i+1)+' de '+december.length+' · '+String(a.name||'Actividad'));
+   setStatus('Calificando '+currentMonthLabel()+'… '+(i+1)+' de '+december.length+' · '+String(a.name||'Actividad'));
    try{
     const r=await syncActivityGrades(a.id);
     updated+=Number(r.updated||0);
@@ -842,6 +903,7 @@ async function gradeDecemberActivities(){
    }
   }
   warnings=warningKeys.size;
+  await renderMonthActivities();
   setStatus('Calificación terminada: '+updated+' calificaciones enviadas'+
     (warnings?' · '+warnings+' actividad(es) con alumnos sin relación automática':'')+
     (failed?' · '+failed+' actividad(es) con error':'')+

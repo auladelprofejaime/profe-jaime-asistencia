@@ -225,7 +225,7 @@ function insertPanel(){
  panel.innerHTML=
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
   '<p class="hint">Publica actividades de la App Docente y después envía las calificaciones 10/0 a Classroom. Matutino no se modifica.</p></div>'+
-  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar actividades existentes</button></div></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button></div></div>'+
   '<div id="classroomMappings"></div>'+
   '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p>';
  const form=document.getElementById('activityForm');
@@ -326,11 +326,14 @@ async function publishExistingActivities(){
    await listCourses();
    renderMappings();
   }
-  setStatus('Buscando actividades vespertinas existentes…');
+  setStatus('Buscando actividades de diciembre de 2026…');
   const activities=await allExistingEveningActivities();
-  const publishable=activities.filter(a=>activityGroups(a).some(g=>config.groups?.[g]));
-  if(!publishable.length)throw new Error('No encontré actividades vespertinas de grupos vinculados a Classroom.');
-  setStatus('Encontré '+publishable.length+' actividad(es). Comenzando publicación…');
+  const publishable=activities.filter(a=>{
+   const period=String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
+   return period==='2026-12' && activityGroups(a).some(g=>config.groups?.[g]);
+  });
+  if(!publishable.length)throw new Error('No encontré actividades de diciembre de 2026 en grupos vespertinos vinculados a Classroom.');
+  setStatus('Encontré '+publishable.length+' actividad(es) de diciembre. Comenzando publicación…');
   let created=0,already=0,failed=0;
   for(const a of publishable){
    try{

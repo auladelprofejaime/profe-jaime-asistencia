@@ -205,7 +205,7 @@ function installClassroomStyles(){
     box-sizing:border-box!important;
     overflow:hidden!important;
   }
-  #classroomConnect,#classroomPublishExisting{
+  #classroomConnect,#classroomPublishExisting,#classroomGradeDecember{
     width:auto!important;
     max-width:100%!important;
     white-space:normal!important;
@@ -225,13 +225,14 @@ function insertPanel(){
  panel.innerHTML=
   '<div class="section"><div><h2>Google Classroom · Vespertino</h2>'+
   '<p class="hint">Publica actividades de la App Docente y después envía las calificaciones 10/0 a Classroom. Matutino no se modifica.</p></div>'+
-  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button></div></div>'+
+  '<div class="actions"><button id="classroomConnect" type="button" class="primary">Conectar Classroom</button><button id="classroomPublishExisting" type="button" class="secondary">Publicar diciembre</button><button id="classroomGradeDecember" type="button" class="primary">Calificar diciembre</button></div></div>'+
   '<div id="classroomMappings"></div>'+
   '<p id="classroomStatus" class="hint">Classroom aún no está conectado en esta sesión.</p>';
  const form=document.getElementById('activityForm');
  manage.insertBefore(panel,form);
  document.getElementById('classroomConnect').onclick=connect;
  document.getElementById('classroomPublishExisting').onclick=publishExistingActivities;
+ document.getElementById('classroomGradeDecember').onclick=gradeDecemberActivities;
  renderMappings();
 }
 
@@ -385,6 +386,18 @@ async function fetchAllClassroomStudents(courseId){
  return out;
 }
 
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function fetchSubmissionsWithRetry(courseId,courseWorkId){
+ let last=[];
+ for(let attempt=0;attempt<6;attempt++){
+  last=await fetchSubmissions(courseId,courseWorkId);
+  if(last.length)return last;
+  if(attempt<5)await sleep(1200);
+ }
+ return last;
+}
+
 async function fetchSubmissions(courseId,courseWorkId){
  let out=[],pageToken='';
  do{
@@ -461,7 +474,7 @@ async function syncActivityGrades(id){
   const [local,roster,subs]=await Promise.all([
    appStudents(group),
    fetchAllClassroomStudents(link.courseId),
-   fetchSubmissions(link.courseId,link.courseWorkId)
+   fetchSubmissionsWithRetry(link.courseId,link.courseWorkId)
   ]);
   const classUserByEmail=new Map();
   for(const st of roster){
@@ -492,6 +505,55 @@ async function syncActivityGrades(id){
   }
  }
  return {updated:totalUpdated,missingEmail:totalMissingEmail,notFound:totalNotFound};
+}
+
+async function gradeDecemberActivities(){
+ if(busy){
+  setStatus('Classroom está terminando otra operación. Vuelve a tocar Calificar diciembre cuando termine.',true);
+  return;
+ }
+ busy=true;
+ const button=document.getElementById('classroomGradeDecember');
+ if(button)button.disabled=true;
+ try{
+  if(!tokenValid()){
+   setStatus('Abriendo autorización de Google…');
+   await authorize(true);
+   await listCourses();
+   renderMappings();
+  }
+  setStatus('Buscando tareas de diciembre ya publicadas…');
+  const activities=await allExistingEveningActivities();
+  const december=activities.filter(a=>{
+   const period=String(a.evaluationPeriod||a.date||a.dueDate||'').slice(0,7);
+   return period==='2026-12' && Object.keys(config.published?.[a.id]||{}).length;
+  });
+  if(!december.length)throw new Error('No encontré tareas de diciembre publicadas desde la App Docente.');
+  let updated=0,warnings=0,failed=0;
+  const errors=[];
+  for(let i=0;i<december.length;i++){
+   const a=december[i];
+   setStatus('Calificando diciembre… '+(i+1)+' de '+december.length+' · '+String(a.name||'Actividad'));
+   try{
+    const r=await syncActivityGrades(a.id);
+    updated+=Number(r.updated||0);
+    warnings+=Number(r.missingEmail||0)+Number(r.notFound||0);
+   }catch(e){
+    failed++;
+    if(errors.length<3)errors.push(String(e?.message||e));
+    console.warn('No se pudo calificar '+a.id,e);
+   }
+  }
+  setStatus('Calificación terminada: '+updated+' calificaciones enviadas'+
+    (warnings?' · '+warnings+' alumno(s) sin relación automática':'')+
+    (failed?' · '+failed+' actividad(es) con error':'')+
+    (errors.length?' · Google: '+errors.join(' | '):'')+'.',
+    failed>0||warnings>0);
+ }catch(e){
+  console.error(e);setStatus(e.message||String(e),true);
+ }finally{
+  busy=false;if(button)button.disabled=false;
+ }
 }
 
 async function runPublish(id,button){

@@ -1,9 +1,13 @@
-const CACHE='app-docente-v8-25-05-seating-quick';
+const CACHE='app-docente-v8-25-38-dec-jan';
 const APP_CACHE_PREFIX='app-docente-';
 const ROOT_PATH=new URL('./',self.location.href).pathname;
-const LOCAL=['./third-a-seating-map-v1.js?v=2',\n './appointment-date-display-fix-v1.js?v=1',
+const LOCAL=['./third-a-seating-map-v1.js?v=2',
+ './appointment-date-display-fix-v1.js?v=1',
  './morning-batch-individual-reports-v1.js?v=2',
- './report-group-selector-fix-v1.js?v=2',\n './third-a-current-class-v1.js?v=1',\n './third-a-notebook-setup-v1.js?v=1',\n './third-a-daily-responsibility-v1.js?v=5',
+ './report-group-selector-fix-v1.js?v=2',
+ './third-a-current-class-v1.js?v=1',
+ './third-a-notebook-setup-v1.js?v=1',
+ './third-a-daily-responsibility-v1.js?v=5',
  './lasalle-logo-official-data.js?v=82476',
  './titular-report-letter-v82470.js?v=82480',
  './portal-access-fast-v82463.js?v=82463',
@@ -21,7 +25,7 @@ const LOCAL=['./third-a-seating-map-v1.js?v=2',\n './appointment-date-display-fi
  './methodology-evaluation-range-v82445.js?v=82459',
  './books-manual-status-v82444.js?v=82459',
  './teacher-points-v82426.js?v=82459','./teacher-point-operations-v82428.js?v=82459',
- './activity-month-register-v82441.js?v=82481',
+ './activity-month-register-v82441.js?v=82538',
  './poem-contest-v82440.js?v=82464',
  './books-roster-summary-v82439.js?v=82459',
  './books-editorial-summary-v82438.js?v=82459',

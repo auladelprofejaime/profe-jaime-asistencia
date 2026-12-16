@@ -1,4 +1,4 @@
-const CACHE='app-docente-v8-25-38-dec-jan';
+const CACHE='app-docente-v8-25-39-nov-dec';
 const APP_CACHE_PREFIX='app-docente-';
 const ROOT_PATH=new URL('./',self.location.href).pathname;
 const LOCAL=['./third-a-seating-map-v1.js?v=2',
@@ -25,7 +25,7 @@ const LOCAL=['./third-a-seating-map-v1.js?v=2',
  './methodology-evaluation-range-v82445.js?v=82459',
  './books-manual-status-v82444.js?v=82459',
  './teacher-points-v82426.js?v=82459','./teacher-point-operations-v82428.js?v=82459',
- './activity-month-register-v82441.js?v=82538',
+ './activity-month-register-v82441.js?v=82539',
  './poem-contest-v82440.js?v=82464',
  './books-roster-summary-v82439.js?v=82459',
  './books-editorial-summary-v82438.js?v=82459',

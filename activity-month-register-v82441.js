@@ -3,10 +3,10 @@
 'use strict';
 const months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const q=id=>document.getElementById(id);
-const COMBINED_MONTH='Diciembre-enero',COMBINED_PERIOD='2026-12',DELETED_ACTIVITY='6672b982-b5b0-45fe-83a8-55ef14e43749';
+const COMBINED_MONTH='Noviembre-diciembre',COMBINED_PERIOD='2026-11',JANUARY_START='2026-12-14',DELETED_ACTIVITY='6672b982-b5b0-45fe-83a8-55ef14e43749';
 function combinedScope(shift,cycle='2026-2027'){return String(shift||'').trim().toLowerCase()==='matutino'&&String(cycle)==='2026-2027'}
-function canonicalPeriod(shift,p){return combinedScope(shift)&&p==='2027-01'?COMBINED_PERIOD:p}
-function explicitMonth(m){return combinedScope(m.shift,m.cycle)&&['diciembre','enero','diciembre-enero'].includes(String(m.month||'').toLowerCase())}
+function canonicalPeriod(shift,p,date=''){return combinedScope(shift)&&p==='2026-12'?(date>=JANUARY_START?'2027-01':COMBINED_PERIOD):p}
+function explicitMonth(m){return combinedScope(m.shift,m.cycle)&&['noviembre','diciembre','noviembre-diciembre'].includes(String(m.month||'').toLowerCase())}
 async function purgeDeletedActivity(){
  if(typeof ensureDB==='function')await ensureDB();
  if(!db||typeof db.transaction!=='function')return;
@@ -26,9 +26,9 @@ function methodPeriod(m){
  return index<0||!start?'':String(index<7?start+1:start)+'-'+String(index+1).padStart(2,'0');
 }
 function activityPeriod(a){
- if(/^\d{4}-\d{2}$/.test(a.evaluationPeriod||''))return canonicalPeriod(a.shift,a.evaluationPeriod);
+ if(/^\d{4}-\d{2}$/.test(a.evaluationPeriod||''))return canonicalPeriod(a.shift,a.evaluationPeriod,a.date||'');
  const assigned=methods.find(m=>m.assignments?.[a.id]&&sameShift(m.shift,a.shift)&&activityMatchesGroup(a,m.group));
- return canonicalPeriod(a.shift,(assigned&&methodPeriod(assigned))||String(a.date||'').slice(0,7));
+ return canonicalPeriod(a.shift,(assigned&&methodPeriod(assigned))||String(a.date||'').slice(0,7),a.date||'');
 }
 function label(period,shift){if(combinedScope(shift)&&period===COMBINED_PERIOD)return COMBINED_MONTH;const [year,month]=period.split('-');return (months[Number(month)-1]||'Sin mes')+' '+year}
 function hint(prefix,message){
@@ -104,11 +104,12 @@ async function scoped(prefix){
  return activities.filter(a=>sameShift(a.shift,shift)&&activityMatchesGroup(a,group));
 }
 function chooseMonth(prefix,acts){
- const el=q(prefix+'Week'),shift=q(prefix+'Shift').value,old=canonicalPeriod(shift,el.value),periods=[...new Set(acts.map(activityPeriod).filter(p=>/^\d{4}-\d{2}$/.test(p)))].sort().reverse();
- const current=canonicalPeriod(shift,new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).slice(0,7));
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const el=q(prefix+'Week'),shift=q(prefix+'Shift').value,old=canonicalPeriod(shift,el.value,today),periods=[...new Set(acts.map(activityPeriod).filter(p=>/^\d{4}-\d{2}$/.test(p)))].sort().reverse();
+ const current=canonicalPeriod(shift,today.slice(0,7),today);
  el.innerHTML=periods.length?periods.map(p=>'<option value="'+p+'">'+safe(label(p,shift))+'</option>').join(''):'<option value="">Sin actividades</option>';
  if(periods.includes(old))el.value=old;else if(periods.includes(current))el.value=current;
- hint(prefix,combinedScope(shift)&&el.value===COMBINED_PERIOD?'Diciembre y enero se evalúan juntos. Las fechas originales de cada actividad se conservan.':'Se muestran todas las actividades del mes. Una entrega atrasada conserva su mes de evaluación; selecciona el mes original para registrarla.');
+ hint(prefix,combinedScope(shift)&&el.value===COMBINED_PERIOD?'Noviembre y diciembre se evalúan juntos. Enero es independiente desde la portada del 14 de diciembre.':'Se muestran todas las actividades del mes. Una entrega atrasada conserva su mes de evaluación; selecciona el mes original para registrarla.');
  return acts.filter(a=>activityPeriod(a)===el.value).sort(activitySort);
 }
 refreshActivitySelectors=async function(){
@@ -168,15 +169,15 @@ function bind(){
 
 function methodologyMonths(shift,cycle){
  const regular=['Agosto','Septiembre','Octubre','Noviembre','Diciembre','Enero','Febrero','Marzo','Abril','Mayo','Junio'];
- return combinedScope(shift,cycle)?regular.flatMap(x=>x==='Diciembre'?[COMBINED_MONTH]:x==='Enero'?[]:[x]):regular;
+ return combinedScope(shift,cycle)?regular.flatMap(x=>x==='Noviembre'?[COMBINED_MONTH]:x==='Diciembre'?[]:[x]):regular;
 }
 function updateMethodMonths(shift=q('metShift')?.value,cycle=q('metCycle')?.value||'2026-2027'){
  const sel=q('metMonth');if(!sel)return;
- const prev=sel.value,options=methodologyMonths(shift,cycle),desired=combinedScope(shift,cycle)&&['Diciembre','Enero',COMBINED_MONTH].includes(prev)?COMBINED_MONTH:prev===COMBINED_MONTH?'Diciembre':prev;
+ const prev=sel.value,options=methodologyMonths(shift,cycle),desired=combinedScope(shift,cycle)&&['Noviembre','Diciembre',COMBINED_MONTH].includes(prev)?COMBINED_MONTH:prev===COMBINED_MONTH?'Noviembre':prev;
  sel.innerHTML=options.map(x=>'<option value="'+safe(x)+'">'+safe(x)+'</option>').join('');
  if(options.includes(desired))sel.value=desired;
 }
-if(typeof MONTH_ORDER!=='undefined'&&!MONTH_ORDER.includes(COMBINED_MONTH))MONTH_ORDER.splice(MONTH_ORDER.indexOf('Diciembre')+1,0,COMBINED_MONTH);
+if(typeof MONTH_ORDER!=='undefined'&&!MONTH_ORDER.includes(COMBINED_MONTH))MONTH_ORDER.splice(MONTH_ORDER.indexOf('Noviembre')+1,0,COMBINED_MONTH);
 if(typeof editMethodology==='function'){
  const previousEditMethod=editMethodology;
  editMethodology=async function(id){const m=await req(store('methodologies').get(id));if(m)updateMethodMonths(m.shift,m.cycle);const result=await previousEditMethod.apply(this,arguments);if(m){updateMethodMonths(m.shift,m.cycle);q('metMonth').value=explicitMonth(m)?COMBINED_MONTH:m.month}return result};
@@ -188,7 +189,7 @@ if(typeof startNewMonth==='function'){
   const order=methodologyMonths(m.shift,m.cycle),current=explicitMonth(m)?COMBINED_MONTH:m.month;
   const next=order[(order.indexOf(current)+1)%order.length];
   let chosen=prompt('Escribe el mes que deseas iniciar:',next);if(!chosen)return;
-  if(combinedScope(m.shift,m.cycle)&&['diciembre','enero','diciembre-enero'].includes(chosen.trim().toLowerCase()))chosen=COMBINED_MONTH;
+  if(combinedScope(m.shift,m.cycle)&&['noviembre','diciembre','noviembre-diciembre'].includes(chosen.trim().toLowerCase()))chosen=COMBINED_MONTH;
   const stamp=new Date().toISOString();
   const newM={...m,id:crypto.randomUUID(),name:(m.subject||'Evaluación')+' · '+chosen,month:chosen,assignments:{},gradeRecords:{},closed:false,closedAt:null,created:stamp,updated:stamp};
   await put('methodologies',newM);await renderMethodologies();await refreshCalculationMethodologies();q('calcMethodology').value=newM.id;await renderMethodologyAssignments();alert('Se inició '+chosen+' desde cero. El mes anterior permanece guardado.');

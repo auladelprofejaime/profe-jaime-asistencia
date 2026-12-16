@@ -15,7 +15,25 @@ function enforceCombinedRankingLayout(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceCombinedRankingLayout);else enforceCombinedRankingLayout();
 setTimeout(enforceCombinedRankingLayout,300);
 
-const MERIT_APP_VERSION='142';
+const MERIT_APP_VERSION='143';
+const EXTRAORDINARY_LABELS=['Limpieza voluntaria de espacios comunes.','Acción ejemplar de solidaridad e inclusión.','Representación destacada de la institución.'];
+const EXTRAORDINARY_MARKER='Justificación:';
+function normalizeExtraordinaryText(text){
+ return String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function validExtraordinaryNote(text,label=''){
+ const normalized=normalizeExtraordinaryText(text),words=normalized.split(/\s+/);
+ return normalized.length>=15&&words.length>=3&&new Set(words).size>=3&&![label,...EXTRAORDINARY_LABELS].some(x=>normalizeExtraordinaryText(x)===normalized);
+}
+function validExtraordinaryReason(reason){
+ const value=String(reason||''),idx=value.indexOf(EXTRAORDINARY_MARKER);
+ return idx>=0&&validExtraordinaryNote(value.slice(idx+EXTRAORDINARY_MARKER.length),value.slice(0,idx));
+}
+function addExtraordinaryJustification(reason,note){
+ const base=String(reason||'').split(EXTRAORDINARY_MARKER)[0].trim();
+ return (base?base+' ':'')+EXTRAORDINARY_MARKER+' '+note.trim();
+}
+
 let meritUpdateChecking=false,meritUpdatePending='',meritUpdateReloading=false,meritWorkerRegistration=null;
 function meritCaptureInProgress(){
  return document.querySelector('dialog[open]')!==null||$('#activateBtn')?.disabled===true||$('#saveNewPin')?.disabled===true||$('#reviewBtn')?.disabled===true||$('#sendConfirm')?.disabled===true||
@@ -142,6 +160,7 @@ function friendlyReason(d){
   duplicate_event_conflict:'No fue posible validar el identificador del registro.',
   invalid_special_points:'Los puntos libres deben ser un número entero entre −50 y +50, distinto de cero.',
   special_points_not_allowed:'Esta cuenta no tiene habilitado el modo especial de puntos.',
+  extraordinary_note_required:'Los reconocimientos de +15 puntos requieren una justificación concreta. Describe qué hizo el grupo, no solo el nombre del criterio.',
   benefit_required:'Antes de registrar puntos o reconocimientos, debes registrar tu beneficio del mes.'
  };
  return map[d?.reason]||d?.reason||'No se pudo guardar.';
@@ -554,10 +573,17 @@ function openQuickConfirm(){
   '<p><b>Acción:</b> '+escapeHtml(p.label)+'</p>'+
   '<p class="muted">Todavía no se ha registrado ningún movimiento.</p>';
  const noteWrap=$('#quickSevereNoteWrap'),note=$('#quickSevereNote');
- const severe=p.value===-15&&!p.noSevereNote;
- if(noteWrap)noteWrap.classList.toggle('hidden',!severe);
- if(note){note.value='';note.required=severe;}
- $('#quickConfirmSave').disabled=false;
+ const severe=p.value===-15&&!p.noSevereNote,extraordinary=p.value===15;
+ if(noteWrap)noteWrap.classList.toggle('hidden',!(severe||extraordinary));
+ const heading=$('#quickNoteHeading'),hint=$('#quickNoteHint'),save=$('#quickConfirmSave');
+ if(heading)heading.textContent=extraordinary?'Justificación obligatoria del reconocimiento':'Explica brevemente qué ocurrió';
+ if(hint)hint.textContent=extraordinary?'Describe qué hizo el grupo y en qué circunstancias. No repitas el criterio ni incluyas nombres de alumnos.':'Esta explicación es obligatoria para este descuento de −15 puntos.';
+ if(note){
+  note.value='';note.required=severe||extraordinary;
+  note.placeholder=extraordinary?'¿Qué ocurrió y qué hizo el grupo para merecer los +15 puntos?':'Ejemplo: describe la situación que justifica el descuento de −15.';
+  note.oninput=()=>{if(extraordinary&&!meritQuickBusy){save.disabled=!validExtraordinaryNote(note.value,p.label);if(!save.disabled)$('#quickConfirmError').textContent='';}};
+ }
+ save.disabled=extraordinary;
  if(!dlg.open)dlg.showModal();
 }
 function closeQuickConfirm(){const dlg=$('#quickConfirmDialog');if(dlg?.open)dlg.close();const note=$('#quickSevereNote');if(note)note.value='';}
@@ -583,8 +609,12 @@ async function submitQuickConfirmed(){
   const st=$('#quickConfirmError');if(st)st.textContent='Describe brevemente qué ocurrió antes de registrar este descuento de −15.';
   $('#quickSevereNote')?.focus();return;
  }
+ if(p.value===15&&!validExtraordinaryNote(severeNote,p.label)){
+  const st=$('#quickConfirmError');if(st)st.textContent='Describe la situación concreta que justifica los +15 puntos; no basta repetir el criterio.';
+  $('#quickSevereNote')?.focus();return;
+ }
  meritQuickBusy=true;if(btn)btn.disabled=true;
- const reason=p.value===-15&&!p.noSevereNote?p.label+' Observación: '+severeNote:p.label;
+ const reason=p.value===15?addExtraordinaryJustification(p.label,severeNote):p.value===-15&&!p.noSevereNote?p.label+' Observación: '+severeNote:p.label;
  const item={eventId:eventId(),capturedAt:new Date().toISOString(),group:p.group,points:p.value,reason,criteria:[p.category]};
  try{
   if(meritNewModePreview()){
@@ -758,6 +788,7 @@ $('#specialPointsReviewBtn')?.addEventListener('click',()=>{
  if(!/^\d+$/.test(raw)||!Number.isSafeInteger(amount)||amount<1||amount>50){specialStatus('Escriba una cantidad entera entre 1 y 50.',true);return}
  const n=specialPointsSign*amount;
  if(!reason){specialStatus('Escriba el motivo del ajuste.',true);return}
+ if(n===15&&!validExtraordinaryNote(reason)){specialStatus('Describe la situación concreta que justifica los +15 puntos.',true);return}
  pendingSpecialMovement={points:n,reason};
  $('#specialConfirmSummary').innerHTML='<p><b>Grupo:</b> '+escapeHtml(group)+'</p><p><b>Puntos:</b> '+(n>0?'+'+n:n)+'</p><p><b>Motivo:</b> '+escapeHtml(reason)+'</p><p class="muted">El movimiento quedará registrado a nombre de '+escapeHtml(staff?.display_name||('ID '+staff?.staff_code))+'.</p>';
  const dlg=$('#specialConfirmDialog');try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}
@@ -1408,6 +1439,7 @@ $('#reviewBtn').onclick=async()=>{
  if(!group){captureNotice('Selecciona un grupo.');return;}
  const cs=selectedCriteria(),reason=$('#reason').value.trim();
  if(points!==null&&!reason){captureNotice('Escribe el motivo de los puntos.');return;}
+ if(points===15&&!validExtraordinaryNote(reason)){captureNotice('Explica qué hizo el grupo para merecer los +15 puntos; no repitas el criterio.');return;}
  if(points===null&&!cs.length){captureNotice('Selecciona puntos o al menos un reconocimiento.');return;}
  $('#confirmSummary').innerHTML=`<p><b>Grupo:</b> ${group}</p><p><b>Puntos:</b> ${points===null?'Sin puntos':points>0?'+'+points:points}</p><p role="status">Comprobando tu acceso… Todavía no se han registrado puntos.</p>`;
  $('#sendConfirm').disabled=true;
@@ -1484,7 +1516,7 @@ $('#sendConfirm').onclick=async()=>{
   capturedAt:new Date().toISOString(),
   group,
   points,
-  reason:points===null?null:$('#reason').value.trim(),
+  reason:points===null?null:points===15?addExtraordinaryJustification('',$('#reason').value.trim()):$('#reason').value.trim(),
   criteria:selectedCriteria()
  };
  try{
@@ -1567,7 +1599,21 @@ $('#notificationLaterBtn')?.addEventListener('click',()=>{
  $('#notificationDialog')?.close();
 });
 $('#systemReadyRefresh')?.addEventListener('click',checkSystemReady);
-$('#offlineRetry')?.addEventListener('click',syncPending);
+$('#offlineRetry')?.addEventListener('click',()=>{
+ if(syncing||!token||!navigator.onLine)return;
+ const q=getQueue();
+ for(const item of q){
+  if(Number(item.points)!==15||validExtraordinaryReason(item.reason))continue;
+  const note=window.prompt('Grupo '+item.group+' · +15 puntos pendientes. Describe qué ocurrió para completar este registro (no incluyas nombres de alumnos).', '');
+  if(note===null)continue;
+  const label=String(item.reason||'').split(EXTRAORDINARY_MARKER)[0].trim();
+  if(!validExtraordinaryNote(note,label)||note.trim().length>220){
+   window.alert('Escribe una explicación concreta de hasta 220 caracteres. El movimiento se conservará como pendiente.');continue;
+  }
+  item.reason=addExtraordinaryJustification(label,note);delete item.error;
+ }
+ saveQueue(q);syncPending();
+});
 
 window.addEventListener('online',()=>{updateOfflineUI();checkDevice();syncPending();refreshTieVotes()});
 window.addEventListener('offline',()=>{updateOfflineUI();checkSystemReady()});
@@ -1642,7 +1688,7 @@ $('#movementReviewSend')?.addEventListener('click',async()=>{
 $('#enableNotificationsBtn')?.addEventListener('click',enableMeritNotifications);
 if($('#rememberSession'))$('#rememberSession').checked=rememberSession||(!rememberedToken&&!sessionToken);
 if('serviceWorker'in navigator){
- navigator.serviceWorker.register('service-worker.js?v=86',{updateViaCache:'none'}).then(reg=>{meritWorkerRegistration=reg}).catch(()=>{});
+ navigator.serviceWorker.register('service-worker.js?v=87',{updateViaCache:'none'}).then(reg=>{meritWorkerRegistration=reg}).catch(()=>{});
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='MERIT_APP_UPDATED')checkMeritUpdate()});
  navigator.serviceWorker.addEventListener('controllerchange',()=>checkMeritUpdate());
 }

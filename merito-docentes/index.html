@@ -247,7 +247,7 @@
  <div class="quick-confirm-icon">✓</div>
  <h2>Revisa antes de registrar</h2>
  <div id="quickConfirmSummary"></div>
- <label id="quickSevereNoteWrap" class="quick-severe-note hidden"><b>Explica brevemente qué ocurrió</b><textarea id="quickSevereNote" rows="3" maxlength="220" placeholder="Ejemplo: describe la situación que justifica el descuento de −15."></textarea><small>Esta explicación es obligatoria únicamente para descuentos de −15 puntos.</small></label>
+ <label id="quickSevereNoteWrap" class="quick-severe-note hidden"><b id="quickNoteHeading">Explica brevemente qué ocurrió</b><textarea id="quickSevereNote" rows="3" maxlength="220" placeholder="Describe la situación observada."></textarea><small id="quickNoteHint">Explicación obligatoria para este movimiento.</small></label>
  <p id="quickConfirmError" class="error"></p>
  <div class="actions"><button id="quickConfirmCancel" class="secondary" type="button">REGRESAR</button><button id="quickConfirmSave" class="primary" type="button">CONFIRMAR Y REGISTRAR</button></div>
 </div></dialog>
@@ -330,4 +330,4 @@
  setTimeout(recovery,12100);
 })();
 </script>
-<script defer src="app.js?v=142" onerror="meritScriptLoadFailed()"></script></body></html>
+<script defer src="app.js?v=143" onerror="meritScriptLoadFailed()"></script></body></html>

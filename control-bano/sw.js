@@ -1,4 +1,4 @@
-const CACHE='jaime-bath-terminal-v6';const FILES=['./','./index.html','./instalar.html','./terminal.js?v=6','./manifest.webmanifest?v=5','./logo-jaime-512.png?v=5','./qr-install.png'];
+const CACHE='jaime-bath-terminal-v7';const FILES=['./','./index.html','./instalar.html','./terminal.js?v=7','./manifest.webmanifest?v=5','./logo-jaime-512.png?v=5','./qr-install.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('jaime-bath-terminal-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));

@@ -1,7 +1,7 @@
-const CACHE='app-docente-v8-25-40-bath-r2';
+const CACHE='app-docente-v8-25-41-bath-r3';
 const APP_CACHE_PREFIX='app-docente-';
 const ROOT_PATH=new URL('./',self.location.href).pathname;
-const LOCAL=['./third-a-bath-control-v1.js?v=2','./third-a-seating-map-v1.js?v=2',
+const LOCAL=['./third-a-bath-control-v1.js?v=3','./third-a-seating-map-v1.js?v=2',
  './appointment-date-display-fix-v1.js?v=1',
  './morning-batch-individual-reports-v1.js?v=2',
  './report-group-selector-fix-v1.js?v=2',

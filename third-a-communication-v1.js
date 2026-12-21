@@ -129,6 +129,7 @@ function build(){
  $('#com3aGemini').addEventListener('click',generate);
  $('#com3aGmail').addEventListener('click',openGmail);
  $('#com3aReload').addEventListener('click',load);
+ if(window.GB03Avisos)window.GB03Avisos.mount(root,()=>{const s=student();return s?{student_id:s.id,name:s.name,kind:selectedType,detail:$('#com3aCustom').value.trim()||selectedDetail}:null;});
 }
 async function load(){
  status('Cargando alumnos…');

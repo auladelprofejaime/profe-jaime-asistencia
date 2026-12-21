@@ -10,7 +10,7 @@ class Printer {
  async connect(wide=false){
   if(this.busy||this.active)return;this.busy=true;this.cancelled=false;
   try{
-   if(!navigator.bluetooth?.requestDevice)throw Error('Abre App Docente en Bluefy para usar Bluetooth.');
+   if(!navigator.bluetooth?.requestDevice)throw Error('Abre App Docente en Safari con la extensión beacio activada, o usa un navegador compatible con Web Bluetooth.');
    this.emit('Selecciona GB03');
    const options=wide?{acceptAllDevices:true,optionalServices:[service,advertised]}:{filters:[{namePrefix:'GB03'},{services:[advertised]}],optionalServices:[service,advertised]};
    const d=await navigator.bluetooth.requestDevice(options);

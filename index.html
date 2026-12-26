@@ -411,10 +411,21 @@
     <h2>Mi horario</h2>
     <p class="hint">Carga rápida con bloques fijos. Los recesos y los momentos de Titular del vespertino se agregan automáticamente.</p>
    </div>
-   <button id="schedulePauseToday" class="secondary" type="button">Pausar avisos de hoy</button>
+
   </div>
  </div>
 
+ <div class="card" id="schedulePauseRange">
+  <div class="section"><div><h2>Pausar avisos del horario</h2><p class="hint">Elige las fechas en las que no deseas recibir recordatorios de clases. Incluye ambos días; los avisos se reactivan automáticamente al finalizar.</p></div></div>
+  <div class="grid4">
+   <label>Desde<input id="schedulePauseFrom" type="date" required></label>
+   <label>Hasta<input id="schedulePauseTo" type="date" required></label>
+   <div class="actions"><button id="schedulePauseSave" class="primary" type="button" disabled>Guardar pausa</button></div>
+  </div>
+  <div class="actions" style="margin-top:10px"><button id="schedulePauseSingle" class="secondary" type="button" disabled>Pausar solo hoy</button></div>
+  <p id="schedulePauseStatus" class="hint" role="status" aria-live="polite">Consultando estado del servidor…</p>
+  <div id="schedulePauseRanges" class="list"></div>
+ </div>
  <div class="card">
   <div class="section">
    <div>
@@ -1728,4 +1739,5 @@
 <script src="report-group-selector-fix-v1.js?v=2"></script>\n<script src="appointment-date-display-fix-v1.js?v=1"></script>
 <script src="third-a-seating-map-v1.js?v=2"></script>\n<script src="evening-delivered-ten-v1.js?v=3"></script>\n<script src="classroom-integration-v1.js?v=18"></script>
 <script src="third-a-bath-control-v1.js?v=4"></script>
+<script src="teacher-schedule-pause-range-v1.js?v=1"></script>
 </body></html>
